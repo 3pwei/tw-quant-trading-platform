@@ -62,7 +62,7 @@ class ShioajiExactImageTests(unittest.TestCase):
             load.assert_not_called()
 
     def test_missing_installed_sdk_fails_closed(self):
-        with patch.object(capability, "version", return_value="1.7.4"), patch.object(
+        with patch.object(capability, "version", return_value="1.8.1"), patch.object(
             capability.importlib, "import_module", side_effect=ImportError("missing sdk")
         ):
             with self.assertRaises(ImportError):
@@ -86,7 +86,7 @@ class ShioajiExactImageTests(unittest.TestCase):
         for forbidden in ("LIVE_TRADING_ENABLED=true", "LIVE_CANARY_ENABLED=true", "BROKER_PROVIDER=shioaji"):
             self.assertNotIn(forbidden, dockerfile)
         lock = (ROOT / "uv.lock").read_text()
-        self.assertIn('name = "shioaji"\nversion = "1.7.4"', lock)
+        self.assertIn('name = "shioaji"\nversion = "1.8.1"', lock)
 
 
 if __name__ == "__main__":

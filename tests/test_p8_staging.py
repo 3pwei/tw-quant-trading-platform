@@ -159,13 +159,13 @@ class P8BuildBoundaryTests(unittest.TestCase):
         self.assertNotIn("setcap", dockerfile)
         self.assertNotIn("libcap", dockerfile)
         for expected in (
-            "golang:1.26.9-alpine3.23@sha256:6750308561953d451210ed1a8086d36c8c8bdcbf672d38d9d0d424b8a7a0216c",
-            "caddy_2.11.7_buildable-artifact.tar.gz",
-            "b430516910839fbaf35c0a9e9df80d1e2e30aa792530293c39f4a97a1b2c9060",
-            "go mod edit -go=1.26.9 -require=golang.org/x/net@v0.60.0",
-            "golang.org/x/net v0.60.0 h1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=",
-            "go1\\.26\\.9",
-            "golang.org/x/net[[:space:]]+v0\\.60\\.0",
+            "golang:1.27.4-alpine3.23@sha256:f70850ef6ce341e8b6427f677049145d63c0b7ce002d4d7e3d464828b1b96dcd",
+            "caddy_2.11.9_buildable-artifact.tar.gz",
+            "07fe00aefec10b60d33e26bddf73d522fdd6d7d48dd0bf125fbce3238ec867e7",
+            "go mod edit -go=1.27.4 -require=golang.org/x/net@v0.65.0",
+            "golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=",
+            "go1\\.27\\.4",
+            "golang.org/x/net[[:space:]]+v0\\.65\\.0",
             "COPY --from=caddy-build --chmod=0755 /out/caddy /usr/bin/caddy",
         ):
             self.assertIn(expected, dockerfile)

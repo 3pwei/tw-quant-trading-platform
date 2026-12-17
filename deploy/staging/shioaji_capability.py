@@ -16,7 +16,7 @@ import tempfile
 from unittest.mock import patch
 
 
-EXPECTED_VERSION = "1.7.4"
+EXPECTED_VERSION = "1.8.1"
 EXPECTED_LABELS = {
     "io.tw-quant.capability.market.shioaji": "true",
     "io.tw-quant.shioaji.version": EXPECTED_VERSION,

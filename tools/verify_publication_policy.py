@@ -99,14 +99,14 @@ def check(output: dict[str, bytes], *, syntax: bool = False) -> dict:
            "upstream notice texts changed")
     artifacts = notices.get("container_artifacts", [])
     ensure(len(artifacts) == 1 and artifacts[0]["name"] == "caddy"
-           and artifacts[0]["version"] == "2.11.7+go1.26.9.xnet0.60.0"
-           and artifacts[0]["sha256"] == "b430516910839fbaf35c0a9e9df80d1e2e30aa792530293c39f4a97a1b2c9060",
+           and artifacts[0]["version"] == "2.11.9+go1.27.4.xnet0.65.0"
+           and artifacts[0]["sha256"] == "07fe00aefec10b60d33e26bddf73d522fdd6d7d48dd0bf125fbce3238ec867e7",
            "Caddy release identity/notice")
     gateway = output["deploy/lightsail/Dockerfile.gateway"].decode()
     ensure(artifacts[0]["source"] in gateway and artifacts[0]["sha256"] in gateway
-           and "golang:1.26.9-alpine3.23@sha256:6750308561953d451210ed1a8086d36c8c8bdcbf672d38d9d0d424b8a7a0216c" in gateway
-           and "go mod edit -go=1.26.9 -require=golang.org/x/net@v0.60.0" in gateway
-           and "alpine:3.23.6@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0" in gateway,
+           and "golang:1.27.4-alpine3.23@sha256:f70850ef6ce341e8b6427f677049145d63c0b7ce002d4d7e3d464828b1b96dcd" in gateway
+           and "go mod edit -go=1.27.4 -require=golang.org/x/net@v0.65.0" in gateway
+           and "alpine:3.23.7@sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63" in gateway,
            "gateway inputs must be checksum/digest pinned")
     license_texts = output["docs/third-party-license-texts.txt"].decode()
     ensure(all(("SHA-256 " + item["sha256"]) in license_texts for item in artifacts[0]["license_files"]),

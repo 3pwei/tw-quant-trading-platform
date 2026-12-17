@@ -70,6 +70,7 @@ class ApprovalTests(unittest.TestCase):
         pins['acceptance_files'] = {name: evidence.sha(name.encode()) for name in pins['acceptance_files']}
         pins['acceptance_files']['candidate-manifest.json'] = pins['manifest_sha256']
         capability = pins['market_capabilities']['shioaji']
+        capability['version'] = '1.8.1'
         capability['verified_candidate_run_id'] = pins['candidate_run_id']
         capability['verified_staging_run_id'] = pins['staging_run_id']
         capability['binding'] = {key: copy.deepcopy(pins[key]) for key in
@@ -77,6 +78,9 @@ class ApprovalTests(unittest.TestCase):
                                   'acceptance_artifact', 'acceptance_files')}
         capability['binding']['runtime'] = copy.deepcopy(manifest['images']['releases']['known_good'])
         self.assert_bound_approval(pins)
+        capability['version'] = '1.7.4'
+        with self.assertRaisesRegex(ValueError, CODE):
+            cutover.shioaji_capability(pins)
 
     def test_old_p8_identities_missing_capability_wrong_version_or_binding_cannot_authorize(self):
         bad_records = []
@@ -272,7 +276,7 @@ class ExactImageTests(unittest.TestCase):
                         cutover.local_image(runtime, PINS)
 
     def test_offline_probe_exact_version_no_credentials_network_or_broker_calls(self):
-        expected = {'P8_SHIOAJI_CAPABILITY': 'PASS', 'shioaji_version': '1.7.4',
+        expected = {'P8_SHIOAJI_CAPABILITY': 'PASS', 'shioaji_version': '1.8.1',
                     'execution_locked': True, 'external_order_calls': 0, 'external_cancel_calls': 0}
         source = (ROOT / 'deploy/staging/shioaji_capability.py').read_bytes()
         with patch.object(Path, 'read_bytes', return_value=source), patch.object(cutover, 'run', return_value=json.dumps(expected).encode()) as run:

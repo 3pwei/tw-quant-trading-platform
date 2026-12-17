@@ -57,6 +57,8 @@ def load_exceptions(path: Path) -> list[VulnerabilityException]:
     """Read the deliberately small Trivy YAML contract without extra packages."""
 
     text = path.read_text(encoding="utf-8")
+    if text.strip() == "vulnerabilities: []":
+        return []
     if not re.search(r"(?m)^vulnerabilities:\s*$", text):
         raise ValueError("ignore file must contain a vulnerabilities section")
 

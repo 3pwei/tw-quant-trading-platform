@@ -43,7 +43,12 @@ class SecurityExceptionPolicyTests(unittest.TestCase):
 
     def test_repository_ignore_file_is_well_formed_and_time_bounded(self) -> None:
         exceptions = POLICY.load_exceptions(ROOT / ".trivyignore.yaml")
-        self.assertEqual(len(exceptions), 8)
+        self.assertEqual(exceptions, [])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "exceptions.yaml"
+            path.write_text("vulnerabilities:\n  - id: CVE-2026-12345\n    statement: reason\n    expired_at: 2026-10-18\n")
+            exceptions = POLICY.load_exceptions(path)
+        self.assertEqual(len(exceptions), 1)
         self.assertTrue(all(item.expired_at == date(2026, 10, 18) for item in exceptions))
 
     def test_malformed_or_duplicate_entries_are_rejected(self) -> None:
