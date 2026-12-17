@@ -162,6 +162,9 @@
       "volumes": [
         "/srv/trading-platform-production/gateway-data:/data",
         "/srv/trading-platform-production/gateway-config:/config",
+        "/srv/trading-platform-production/origin-tls/tmf-origin.crt:/etc/caddy/certs/tmf-origin.crt:ro",
+        "/srv/trading-platform-production/origin-tls/tmf-origin.key:/etc/caddy/certs/tmf-origin.key:ro",
+        "/srv/trading-platform-production/origin-tls/cloudflare-origin-rsa-root.pem:/etc/caddy/certs/cloudflare-origin-rsa-root.pem:ro",
         "/srv/trading-platform-production/bundle-poc-clean/Caddyfile:/etc/caddy/Caddyfile:ro"
       ],
       "tmpfs": [

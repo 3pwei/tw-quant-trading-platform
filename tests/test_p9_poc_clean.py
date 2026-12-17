@@ -7,7 +7,9 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
+import tarfile
 import tempfile
 import types
 import unittest
@@ -249,6 +251,9 @@ class FreshDatabaseTests(unittest.TestCase):
             (legacy / 'config').mkdir(parents=True)
             for name in poc_clean.LEGACY_CONFIG_MEMBERS:
                 (legacy / 'config' / name).write_text('VALUE=' + name + '\n')
+            for name in poc_clean.TLS_ARCHIVE:
+                (legacy / name).parent.mkdir(exist_ok=True)
+                (legacy / name).write_text('fixture:' + name)
             for name, marker in (('market.sqlite3', 'market'),
                                  ('execution.sqlite3', 'execution')):
                 connection = sqlite3.connect(workspace / name)
@@ -297,6 +302,11 @@ class FreshDatabaseTests(unittest.TestCase):
                  patch.object(poc_clean, 'verify_clean_backup'):
                 result = poc_clean.capture_legacy_backup(PINS, identity)
             self.assertEqual(result['database_count'], 2)
+            with tarfile.open(root / 'legacy-clean-backup/config.tar') as archive:
+                self.assertEqual(archive.getnames(), list(poc_clean.ARCHIVE_PATHS))
+                for name in poc_clean.TLS_ARCHIVE:
+                    self.assertEqual(archive.extractfile(name).read(), (legacy / name).read_bytes())
+                    self.assertEqual(archive.getmember(name).mode, 0o600)
             for name, expected in (('market.sqlite3', 'market'),
                                    ('execution.sqlite3', 'execution')):
                 connection = sqlite3.connect(root / 'legacy-clean-backup' / name)
@@ -310,6 +320,123 @@ class FreshDatabaseTests(unittest.TestCase):
             self.assertNotIn('rollback', json.dumps(inventory).lower())
 
 
+def record_fixture():
+    return ('deployment_mode=production\n'
+            'deployed_sha=' + PINS['legacy_revision'] + '\n'
+            'previous_known_good_sha=\npublic_core_version=1.0.0\n'
+            'public_core_sha256=' + 'a' * 64 + '\nverified_at=2026-01-01T00:00:00Z\n')
+
+
+class OriginTests(unittest.TestCase):
+    def test_record_contract_is_strict_and_local(self):
+        record = record_fixture()
+        self.assertEqual(poc_clean.legacy_revision(record), PINS['legacy_revision'])
+        with self.assertRaises(ValueError):
+            poc_clean.common.parse_env(record)
+        for invalid in (record + record, record + 'DEPLOYED_SHA=bad\n',
+                        record.replace('deployed_sha=', 'deployed_sha=bad'),
+                        record.replace('deployed_sha=', 'unknown='),
+                        record.replace('deployment_mode=production', 'deployment_mode'),
+                        record.replace('production', '$HOME')):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                poc_clean.legacy_revision(invalid)
+
+    def test_gateway_only_read_only_binds_and_explicit_tls(self):
+        config = poc_clean_transport.clean_caddyfile()
+        self.assertIn(b'tls /etc/caddy/certs/tmf-origin.crt /etc/caddy/certs/tmf-origin.key', config)
+        self.assertIn(b'forward_auth', config)
+        services = json.loads((ROOT / 'deploy/production/docker-compose.poc-clean.yml').read_text())['services']
+        for name, service in services.items():
+            mounts = [m for m in service['volumes'] if '/origin-tls/' in m]
+            self.assertEqual(len(mounts), 3 if name == 'gateway' else 0)
+            self.assertTrue(all(m.endswith(':ro') for m in mounts))
+
+    def test_reject_bind_drift(self):
+        mount = dict(Type='bind', Source='/fixture', Destination='/cert', RW=False)
+        expected = {'/cert': Path('/fixture')}
+        poc_clean.verify_binds({'Mounts': [mount]}, expected)
+        for mounts in ([], [mount, mount], [dict(mount, RW=True)], [dict(mount, Source='/wrong')]):
+            with self.assertRaises(ValueError):
+                poc_clean.verify_binds({'Mounts': mounts}, expected)
+
+    def test_disabled_worker_backup_accepts_target_only_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'source.sqlite3'
+            backup = Path(tmp) / 'backup.sqlite3'
+            db = sqlite3.connect(source)
+            db.execute('CREATE TABLE execution_targets(target_id TEXT PRIMARY KEY)')
+            db.close()
+            poc_clean.sqlite_backup(source, backup)
+            db = sqlite3.connect(backup.as_uri() + '?mode=ro', uri=True)
+            try:
+                self.assertEqual(db.execute('SELECT name FROM sqlite_master WHERE type="table"').fetchall(),
+                                 [('execution_targets',)])
+            finally:
+                db.close()
+
+    def test_origin_copy_is_independent_and_rejects_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy = Path(tmp) / 'legacy'
+            (legacy / 'certs').mkdir(parents=True)
+            for name in poc_clean.TLS_FILES:
+                (legacy / 'certs' / name).write_text('fixture-' + name)
+            identity = {'domain': 'test.invalid', 'config_sha256': {
+                'certs/' + name: digest(legacy / 'certs' / name) for name in poc_clean.TLS_FILES
+            }}
+            with patch.object(poc_clean, 'ROOT', Path(tmp)), patch.object(poc_clean, 'LEGACY', legacy), \
+                    patch.object(poc_clean, 'tls_source', side_effect=lambda p: p), \
+                    patch.object(poc_clean.os, 'chown'), patch.object(poc_clean, 'verify_origin') as verify:
+                poc_clean.stage_origin(identity)
+                out = Path(tmp) / 'origin-tls'
+                verify.assert_called_once_with(out, 'test.invalid', renewal_gate=True)
+                for name in poc_clean.TLS_FILES:
+                    self.assertEqual(digest(out / name), identity['config_sha256']['certs/' + name])
+                    self.assertEqual((out / name).stat().st_mode & 0o777, 0o640)
+                out.rename(Path(tmp) / 'previous')
+                (legacy / 'certs/tmf-origin.crt').write_text('drift')
+                with self.assertRaisesRegex(ValueError, 'origin-copy-drift'):
+                    poc_clean.stage_origin(identity)
+
+    @unittest.skipUnless(os.environ.get('CADDY_BIN'), 'Requires gateway binary from CI')
+    def test_clean_gateway_adapts_tls_and_auth(self):
+        result = subprocess.run([os.environ['CADDY_BIN'], 'adapt', '--adapter', 'caddyfile',
+                                 '--config', '-'], input=poc_clean_transport.clean_caddyfile(),
+                                env={**os.environ, 'MARKET_DOMAIN': 'test.invalid',
+                                     'ACME_EMAIL': 'operator@test.invalid'},
+                                capture_output=True, check=True)
+        self.assertIn(b'/etc/caddy/certs/tmf-origin.key', result.stdout)
+        self.assertIn(b'/internal/auth/cloudflare', result.stdout)
+
+    def test_real_chain_key_hostname_and_expiry(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(poc_clean, 'tls_source', side_effect=lambda p: p):
+            directory = Path(tmp)
+            cert, key, ca = poc_clean.TLS_FILES
+
+            def openssl(*args):
+                subprocess.run(['openssl', *args], cwd=tmp, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '90',
+                    '-subj', '/CN=Test CA', '-addext', 'basicConstraints=critical,CA:TRUE',
+                    '-out', ca, '-keyout', 'ca.key')
+            openssl('req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=test.invalid',
+                    '-out', 'leaf.csr', '-keyout', key)
+            for days in ('60', '2'):
+                openssl('x509', '-req', '-in', 'leaf.csr', '-CA', ca, '-CAkey', 'ca.key',
+                        '-CAcreateserial', '-days', days, '-out', cert)
+                poc_clean.verify_origin(directory, 'test.invalid')
+                if days == '60':
+                    poc_clean.verify_origin(directory, 'test.invalid', renewal_gate=True)
+                else:
+                    with self.assertRaises(ValueError):
+                        poc_clean.verify_origin(directory, 'test.invalid', renewal_gate=True)
+            with self.assertRaises(ValueError):
+                poc_clean.verify_origin(directory, 'wrong.invalid')
+            (directory / key).write_bytes((directory / 'ca.key').read_bytes())
+            with self.assertRaisesRegex(ValueError, 'origin-key-mismatch'):
+                poc_clean.verify_origin(directory, 'test.invalid')
+
+
 class LegacyIdentityTests(unittest.TestCase):
     def test_current_record_containers_and_images_are_bound_before_stop(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -318,7 +445,7 @@ class LegacyIdentityTests(unittest.TestCase):
             (legacy / 'deployments').mkdir()
             (legacy / 'config').mkdir()
             (legacy / 'deployments/current.env').write_text(
-                'DEPLOYED_SHA=' + PINS['legacy_revision'] + '\n')
+                record_fixture())
             for name in poc_clean.LEGACY_CONFIG_MEMBERS:
                 text = ('MARKET_DOMAIN=production.example.invalid\n'
                         if name == 'gateway.env' else 'SAFE_VALUE=production\n')
@@ -354,12 +481,15 @@ class LegacyIdentityTests(unittest.TestCase):
                         'org.opencontainers.image.revision': PINS['legacy_revision'],
                     }}}]).encode()
                 if argv[0] == 'curl':
+                    self.assertEqual(argv[argv.index('--cacert') + 1],
+                                     str(legacy / 'certs/cloudflare-origin-rsa-root.pem'))
                     return b'ok'
                 self.fail('unexpected command: ' + repr(argv))
 
             with patch.object(poc_clean, 'LEGACY', legacy), \
                  patch.object(poc_clean.common, 'run', side_effect=run), \
                  patch.object(poc_clean.common, 'inspect', side_effect=containers.get), \
+                 patch.object(poc_clean, 'legacy_tls', return_value={}), \
                  patch.object(poc_clean.common, 'worker_locked') as worker_locked:
                 identity = poc_clean.legacy_identity(PINS)
             self.assertEqual(identity['legacy_revision'], PINS['legacy_revision'])

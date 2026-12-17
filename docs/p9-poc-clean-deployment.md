@@ -126,6 +126,37 @@ PRIVATE_PROVIDER_WHEEL_SHA256=<new accepted P8 digest>
 `BROKER_PROVIDER=disabled`, and all live flags false. Execution and gateway must
 not contain Shioaji credential keys.
 
+## Legacy identity and Origin TLS prerequisites
+
+Use the original six-field lowercase deployment record from Legacy. The clean
+reader validates exactly one lowercase 40-hex deployed_sha against the approved
+revision. Keep the existing uppercase rules for all environment files.
+A disabled worker can have only execution_targets. Resolve both database
+mounts independently and retain both backups even when no order tables exist.
+
+Before dispatch, verify the host has OpenSSL 3 and the approved Cloudflare
+Origin RSA root from Cloudflare's Origin CA documentation. Check its fingerprint
+independently. Keep these files on the Production host under /opt/tw-quant:
+
+- certs/tmf-origin.crt, certs/tmf-origin.key and certs/cloudflare-origin-rsa-root.pem
+- gateway-config/Caddyfile and gateway-config/compose.ssl.yml
+
+Require root-owned regular files with no group or other write access. The key
+must be root:10000 mode 0640. Keep the original three read-only Gateway binds
+and the override in place through the rollback window. Preflight checks the
+chain, hostname, public key match and 30 days of remaining validity before
+stopping Legacy. Recovery checks current validity without the 30-day threshold.
+Local probes trust the host Origin CA. External probes retain public CA checks.
+
+The clean bundle adds explicit TLS to the shared site template. The new gateway
+alone mounts three read-only files from its own origin-tls directory. Retain
+that directory independently of Legacy. Rotate certificates before the gate
+deadline and recreate the gateway to refresh file binds. Check local and public
+HTTPS again. Treat config.tar as secret material including a private key.
+Keep backups root-only and encrypted for any off-host storage. Never upload
+them as workflow evidence. On recovery, retain the original Legacy paths and
+container IDs. Investigate any bind or digest drift before manual repair.
+
 ## Transaction order
 
 1. Verify exact master/P8 identity, CI/Security, artifacts, four config digests,
@@ -137,12 +168,13 @@ not contain Shioaji credential keys.
 3. Write `transaction-clean.json`, then stop the exact Legacy containers.
 4. Atomically create `legacy-clean-backup/`: SQLite-backup and integrity-check the
    independently resolved market and execution DBs, directly archive the four
-   current Legacy config files, and run `docker image save` for each exact retained
+   current Legacy config files plus the five TLS and override files, and run `docker image save` for each exact retained
    image. Nothing is copied from an old `rollback/`. Verify the new inventory and
    write its digest to root-only `backup-clean.json`; backup bytes and inventory are
    never uploaded.
 5. Verify exact images and offline Shioaji capability. Create new empty runtime
-   directories. Copy only Caddy state for TLS continuity; copy no Legacy DB.
+   directories. Stage verified TLS files into origin-tls with fresh Caddy storage.
+   Leave Legacy databases and Caddy volumes untouched.
 6. Run a no-network one-shot initialization in the exact runtime image. Refuse an
    existing `platform.sqlite3`; create application schemas and verify exactly one
    active admin with trading disabled.
