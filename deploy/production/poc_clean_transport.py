@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
 import os
 from pathlib import Path
@@ -116,6 +117,15 @@ def capture(ssh, evidence):
             (evidence / 'host' / name).write_bytes(result.stdout)
 
 
+def clean_caddyfile():
+    # Keep the historical migration bundle unchanged.
+    template = (HERE / 'Caddyfile').read_bytes()
+    site = b'{$MARKET_DOMAIN} {\n'
+    require(template.count(site) == 1, 'clean-gateway-template')
+    return template.replace(site, site + b'\ttls /etc/caddy/certs/tmf-origin.crt '
+                            b'/etc/caddy/certs/tmf-origin.key\n')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=('deploy', 'recover', 'capture'))
@@ -152,8 +162,11 @@ def main():
 
     with tempfile.TemporaryFile() as stream:
         with tarfile.open(fileobj=stream, mode='w:gz') as archive:
+            config = clean_caddyfile()
+            entry = tarfile.TarInfo('Caddyfile')
+            entry.size = len(config)
+            archive.addfile(entry, io.BytesIO(config))
             files = {
-                'Caddyfile': HERE / 'Caddyfile',
                 'docker-compose.yml': HERE / 'docker-compose.poc-clean.yml',
                 'approved-p8.json': HERE / 'approved-p8.json',
                 'cutover.py': HERE / 'cutover.py',

@@ -167,6 +167,84 @@ def container_env(container):
     return result
 
 
+# Only this producer writes lowercase fields. Never relax common.parse_env.
+RECORD_FIELDS = {'deployment_mode', 'deployed_sha', 'previous_known_good_sha',
+                 'public_core_version', 'public_core_sha256', 'verified_at'}
+TLS_FILES = ('tmf-origin.crt', 'tmf-origin.key', 'cloudflare-origin-rsa-root.pem')
+TLS_ARCHIVE = ('gateway-config/Caddyfile', 'gateway-config/compose.ssl.yml',
+               *('certs/' + name for name in TLS_FILES))
+ARCHIVE_PATHS = tuple('config/' + name for name in LEGACY_CONFIG_MEMBERS) + TLS_ARCHIVE
+
+
+def legacy_revision(text):
+    normalized = []
+    for row in text.splitlines():
+        name, separator, value = row.partition('=')
+        require(separator and name in RECORD_FIELDS, 'legacy-record-fields')
+        normalized.append(name.upper() + '=' + value)
+    record = common.parse_env('\n'.join(normalized))
+    require(len(record) == len(RECORD_FIELDS), 'legacy-record-fields')
+    revision = record['DEPLOYED_SHA']
+    require(re.fullmatch('[0-9a-f]{40}', revision), 'legacy-record-sha')
+    return revision
+
+
+def tls_source(path):
+    require(path.resolve() == path and path.is_file() and
+            0 < path.stat().st_size <= 1024 * 1024 and path.stat().st_uid == 0 and
+            not path.stat().st_mode & 0o022, 'origin-file-unsafe')
+    if path.name == 'tmf-origin.key':
+        require(path.stat().st_gid == 10000 and path.stat().st_mode & 0o777 == 0o640,
+                'origin-key-permissions')
+    return path
+
+
+def verify_origin(directory, domain, *, renewal_gate=False):
+    cert, key, ca = [str(tls_source(directory / name)) for name in TLS_FILES]
+    common.run(['openssl', 'verify', '-CAfile', ca, '-no-CApath', '-no-CAstore',
+                '-verify_hostname', domain, '-purpose', 'sslserver', cert])
+    if renewal_gate:
+        common.run(['openssl', 'x509', '-in', cert, '-noout', '-checkend', '2592000'])
+    public = common.run(['openssl', 'x509', '-in', cert, '-noout', '-pubkey'])
+    require(public and public == common.run(['openssl', 'pkey', '-in', key,
+                                             '-passin', 'pass:', '-pubout']),
+            'origin-key-mismatch')
+
+
+def verify_binds(container, expected):
+    for target, source in expected.items():
+        mounts = [m for m in container['Mounts'] if m['Destination'] == target]
+        require(len(mounts) == 1 and mounts[0]['Type'] == 'bind' and
+                mounts[0]['Source'] == str(source) and mounts[0]['RW'] is False,
+                'origin-bind-mismatch')
+
+
+def legacy_tls(gateway, domain):
+    certs = LEGACY / 'certs'
+    verify_binds(gateway, {
+        '/etc/caddy/Caddyfile': LEGACY / 'gateway-config/Caddyfile',
+        **{'/etc/caddy/certs/' + name: certs / name for name in TLS_FILES[:2]},
+    })
+    verify_origin(certs, domain)
+    return {name: common.file_sha(tls_source(LEGACY / name)) for name in TLS_ARCHIVE}
+
+
+def stage_origin(identity):
+    # New deployment owns its copy even after Legacy is retired.
+    directory = ROOT / 'origin-tls'
+    directory.mkdir(mode=0o700)
+    for name in TLS_FILES:
+        source = tls_source(LEGACY / 'certs' / name)
+        target = directory / name
+        write_private(target, source.read_bytes())
+        require(common.file_sha(target) == identity['config_sha256']['certs/' + name],
+                'origin-copy-drift')
+        os.chown(target, 0, 10000)
+        os.chmod(target, 0o640)
+    fsync_dir(directory)
+    verify_origin(directory, identity['domain'], renewal_gate=True)
+
+
 def legacy_identity(pins, *, expected=None, stopped=False, recovering=False):
     """Bind the current Legacy deployment without an old Provision inventory."""
     revision = common.run(['git', '--no-optional-locks', '-C', str(LEGACY / 'repo'),
@@ -175,7 +253,7 @@ def legacy_identity(pins, *, expected=None, stopped=False, recovering=False):
     record = LEGACY / 'deployments/current.env'
     require(record.is_file() and not record.is_symlink() and record.resolve() == record,
             'legacy-deployment-record-invalid')
-    require(common.parse_env(record.read_text()).get('DEPLOYED_SHA') == pins['legacy_revision'],
+    require(legacy_revision(record.read_text()) == pins['legacy_revision'],
             'legacy-deployment-record-revision')
     config_hashes = {}
     for name in LEGACY_CONFIG_MEMBERS:
@@ -216,6 +294,8 @@ def legacy_identity(pins, *, expected=None, stopped=False, recovering=False):
                 'ALL' in data['HostConfig']['CapDrop'] and
                 'no-new-privileges:true' in data['HostConfig']['SecurityOpt'],
                 'legacy-runtime-security')
+        if service == 'gateway':
+            config_hashes.update(legacy_tls(data, domain))
         if service == 'market-api':
             market_provider = common.market_compatibility(env, pins)
         if not stopped and not recovering and service != 'gateway':
@@ -236,7 +316,8 @@ def legacy_identity(pins, *, expected=None, stopped=False, recovering=False):
     if not stopped and not recovering:
         common.worker_locked(containers['execution-worker']['id'], legacy=True)
         require(common.run(['curl', '--fail', '--silent', '--show-error', '--max-time',
-                            '10', '--resolve', domain + ':443:127.0.0.1',
+                            '10', '--cacert', str(LEGACY / 'certs' / TLS_FILES[2]),
+                            '--noproxy', '*', '--resolve', domain + ':443:127.0.0.1',
                             'https://' + domain + '/healthz']) == b'ok',
                 'legacy-gateway-health')
     return identity
@@ -244,13 +325,13 @@ def legacy_identity(pins, *, expected=None, stopped=False, recovering=False):
 
 def legacy_config_archive(destination):
     with tarfile.open(destination, 'x:') as archive:
-        for name in LEGACY_CONFIG_MEMBERS:
-            source = LEGACY / 'config' / name
+        for name in ARCHIVE_PATHS:
+            source = LEGACY / name
             require(source.is_file() and not source.is_symlink() and
                     source.resolve() == source and source.stat().st_size <= 1024 * 1024,
                     'legacy-config-invalid')
             data = source.read_bytes()
-            information = tarfile.TarInfo('config/' + name)
+            information = tarfile.TarInfo(name)
             information.size = len(data)
             information.mode = 0o600
             information.uid = information.gid = information.mtime = 0
@@ -317,7 +398,7 @@ def verify_clean_backup(pins, expected_sha=None, expected_identity=None):
         finally:
             connection.close()
     with tarfile.open(backup / 'config.tar', 'r:') as archive:
-        require(archive.getnames() == ['config/' + name for name in LEGACY_CONFIG_MEMBERS],
+        require(archive.getnames() == list(ARCHIVE_PATHS),
                 'legacy-backup-config-members')
         for member in archive.getmembers():
             source = LEGACY / member.name
@@ -390,21 +471,6 @@ def capture_legacy_backup(pins, identity):
         if temporary.exists():
             shutil.rmtree(temporary)
         raise
-
-
-def copy_gateway_state(legacy_containers):
-    gateway = common.inspect(legacy_containers['gateway']['id'])
-    for destination, name in (('/data', 'gateway-data'), ('/config', 'gateway-config')):
-        mounts = [mount for mount in gateway['Mounts'] if mount['Destination'] == destination]
-        require(len(mounts) == 1 and mounts[0]['Type'] == 'volume', 'legacy-gateway-volume')
-        source = Path(mounts[0]['Source'])
-        require(source.is_dir() and source.resolve() == source and
-                not any(path.is_symlink() for path in source.rglob('*')),
-                'gateway-volume-symlink')
-        shutil.copytree(source, ROOT / name, dirs_exist_ok=True)
-        for path in (ROOT / name).rglob('*'):
-            require(path.is_file() or path.is_dir(), 'gateway-volume-special-file')
-            os.chown(path, 10000, 10000)
 
 
 INIT_CODE = rb'''import os, sqlite3
@@ -525,12 +591,13 @@ class CleanHost:
         blockers = ('transaction-clean.json', 'backup-clean.json',
                     'acceptance-clean.json', 'failure-clean.json',
                     'rollback-clean-result.json', 'legacy-clean-backup', 'data', 'health',
-                    'gateway-data', 'gateway-config', 'release-clean.env')
+                    'gateway-data', 'gateway-config', 'origin-tls', 'release-clean.env')
         require(not any(os.path.lexists(ROOT / name) for name in blockers) and
                 not list(ROOT.glob('.legacy-clean-backup.prepare-*')),
                 'clean-environment-already-initialized')
         self.envs = clean_config_check(self.pins, self.hashes)
         self.legacy = legacy_identity(self.pins)
+        verify_origin(LEGACY / 'certs', self.legacy['domain'], renewal_gate=True)
         legacy_market = dict(value.split('=', 1) for value in
                              common.inspect(
                                  self.legacy['containers']['market-api']['id'])['Config']['Env'])
@@ -568,7 +635,7 @@ class CleanHost:
             path = ROOT / name
             path.mkdir(mode=0o750, exist_ok=False)
             os.chown(path, uid, uid)
-        copy_gateway_state(self.legacy['containers'])
+        stage_origin(self.legacy)
         values = {
             'PRODUCTION_RUNTIME_IMAGE': runtime['ref'],
             'PRODUCTION_GATEWAY_IMAGE': images['gateway']['ref'],
@@ -595,7 +662,15 @@ class CleanHost:
 
     def verify(self):
         clean_config_check(self.pins, self.hashes)
-        result = common.verify(self.pins, self.durable_code)
+        directory = ROOT / 'origin-tls'
+        for name in TLS_FILES:
+            require(common.file_sha(tls_source(directory / name)) ==
+                    self.legacy['config_sha256']['certs/' + name], 'origin-runtime-drift')
+        result = common.verify(self.pins, self.durable_code,
+                               origin_ca='/etc/caddy/certs/' + TLS_FILES[2])
+        verify_binds(common.inspect(result['containers']['gateway']['id']), {
+            '/etc/caddy/certs/' + name: directory / name for name in TLS_FILES
+        })
         result['fresh_database'] = fresh_state(result['containers']['market-api']['id'])
         return result
 

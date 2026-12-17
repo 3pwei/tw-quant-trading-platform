@@ -355,7 +355,7 @@ def healthy(cid):
     raise ValueError('health-timeout')
 
 
-def verify(pins, durable_code):
+def verify(pins, durable_code, *, origin_ca=None):
     m = pins['manifest']['images']
     runtime = m['releases'][pins['release']]['runtime']
     ids = {s: local_image(m['gateway'] if s == 'gateway' else runtime, pins, gateway=s == 'gateway') for s in SERVICES}
@@ -380,11 +380,14 @@ def verify(pins, durable_code):
     gateway = containers['gateway']['id']
     domain = parse_env((ROOT / 'config/gateway.env').read_text())['MARKET_DOMAIN']
     require(re.fullmatch('[a-z0-9.-]+', domain) is not None, 'invalid-domain')
-    require(run(['docker', 'exec', gateway, 'curl', '--fail', '--silent', '--show-error', '--max-time', '10',
+    curl = ['docker', 'exec', gateway, 'curl', '--noproxy', '*']
+    if origin_ca:
+        curl += ['--cacert', origin_ca]
+    require(run(curl + ['--fail', '--silent', '--show-error', '--max-time', '10',
                  '--resolve', domain + ':443:127.0.0.1', 'https://' + domain + '/healthz']) == b'ok', 'gateway-health')
     # Enforced auth must still block the protected backend and static document.
     for path in ('/api/auth/me', '/'):
-        code = run(['docker', 'exec', gateway, 'curl', '--silent', '--show-error', '--max-time', '10',
+        code = run(curl + ['--silent', '--show-error', '--max-time', '10',
                     '--resolve', domain + ':443:127.0.0.1', '--output', '/dev/null', '--write-out', '%{http_code}',
                     'https://' + domain + path]).decode()
         require(code in ('401', '403'), 'production-auth-bypass')
