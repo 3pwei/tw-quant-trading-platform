@@ -1,5 +1,6 @@
 """Build only. Preserve Debian records and file ownership evidence for every slice."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -27,6 +28,8 @@ def include(path, generated=None):
         shutil.copytree(p, dst, dirs_exist_ok=True)
     else:
         shutil.copy2(p, dst)
+    if path.startswith("/lib64/"):
+        owners.setdefault(path, owners.get("/usr" + path))
     if path.startswith("/usr/lib/"):
         owners.setdefault(path, owners.get(path[4:]))
     if path.startswith("/lib/"):
@@ -58,6 +61,9 @@ for base in ['/usr/local', '/app', '/usr/bin/timeout', '/usr/bin/cat']:
             if int.from_bytes(stream.read(2), "little") == 1:  # ET_REL, link input only
                 continue
         result = subprocess.run(['ldd', str(obj)], capture_output=True, text=True)
+        if "not found" in result.stdout and obj.parent.name.endswith(".libs"):
+            result = subprocess.run(["ldd", str(obj)], capture_output=True, text=True,
+                                    env=dict(os.environ, LD_LIBRARY_PATH=str(obj.parent)))
         if result.returncode or 'not found' in result.stdout:
             raise ValueError((obj, result.stdout, result.stderr))
         edges[str(obj)] = re.findall(r'(/[^\s]+) \(0x', result.stdout)

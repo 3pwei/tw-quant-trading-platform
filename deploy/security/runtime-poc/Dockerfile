@@ -2,10 +2,10 @@
 FROM source AS collect
 USER 0
 COPY deploy/security/runtime-poc/collect.py /collect.py
-RUN --network=none python /collect.py
+RUN --network=none rm -rf /usr/local/lib/python3.14/lib-dynload/_tkinter.*.so /usr/local/lib/python3.14/tkinter /usr/local/lib/python3.14/idlelib /usr/local/lib/python3.14/config-* /usr/local/include && python /collect.py
 FROM scratch AS minimal
 COPY --from=collect /rootfs/ /
-COPY --from=source /usr/local/ /usr/local/
+COPY --from=collect /usr/local/ /usr/local/
 COPY --from=source /app/ /app/
 COPY --from=source /data/ /data/
 COPY --from=source /run/tw-quant-execution/ /run/tw-quant-execution/

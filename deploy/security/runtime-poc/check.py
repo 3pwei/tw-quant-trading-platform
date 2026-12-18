@@ -12,7 +12,7 @@ replay.write_text('exchange_time,symbol,contract,price,volume,sequence\n' + ''.j
 safe = ['--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt',
         'no-new-privileges', '--pids-limit', '256', '--cpus', '1', '--memory', '768m',
         '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=1770',
-        '-e', 'MARKET_DB_PATH=/data/market.sqlite3', '-e', 'MARKET_DATA_PROVIDER=replay',
+        '-e', 'PLATFORM_ENVIRONMENT=test', '-e', 'MARKET_DB_PATH=/data/market.sqlite3', '-e', 'MARKET_DATA_PROVIDER=replay',
         '-e', 'MARKET_REPLAY_CSV=/replay.csv', '-v', str(replay)+':/replay.csv:ro',
         '-e', 'BROKER_PROVIDER=disabled', '-e', 'LIVE_TRADING_ENABLED=false']
 
