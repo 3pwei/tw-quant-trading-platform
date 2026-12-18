@@ -6,9 +6,14 @@ import os
 
 out = Path(os.environ['RUNNER_TEMP']) / 'evidence'
 base = Path(__file__).resolve().parent
+replay = out.parent / 'replay.csv'
+replay.write_text('exchange_time,symbol,contract,price,volume,sequence\n' + ''.join(
+    f'2026-08-24T15:00:{i:02}+08:00,TMF,TMFTEST,100,1,{i}\n' for i in range(60)))
 safe = ['--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt',
         'no-new-privileges', '--pids-limit', '256', '--cpus', '1', '--memory', '768m',
         '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=1770',
+        '-e', 'MARKET_DB_PATH=/data/market.sqlite3', '-e', 'MARKET_DATA_PROVIDER=replay',
+        '-e', 'MARKET_REPLAY_CSV=/replay.csv', '-v', str(replay)+':/replay.csv:ro',
         '-e', 'BROKER_PROVIDER=disabled', '-e', 'LIVE_TRADING_ENABLED=false']
 
 
@@ -54,6 +59,9 @@ def check(image, volume):
                   'healthy_upper_bound_s', time.monotonic()-start,
                   docker('stats', '--no-stream', '--format', '{{.MemUsage}}', cid), flush=True)
             start = time.monotonic()
+    except Exception:
+        print(docker("logs", cid))
+        raise
     finally:
         docker('rm', '-f', cid)
 

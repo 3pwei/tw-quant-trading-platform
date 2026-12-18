@@ -27,6 +27,8 @@ def include(path, generated=None):
         shutil.copytree(p, dst, dirs_exist_ok=True)
     else:
         shutil.copy2(p, dst)
+    if path.startswith("/usr/lib/"):
+        owners.setdefault(path, owners.get(path[4:]))
     if path.startswith("/lib/"):
         owners.setdefault(path, owners.get("/usr" + path))
     name = generated or owners.get(path) or owners.get(str(p.resolve())) or owners.get(path.removeprefix('/usr'))
@@ -51,6 +53,9 @@ for base in ['/usr/local', '/app', '/usr/bin/timeout', '/usr/bin/cat']:
             continue
         with obj.open('rb') as stream:
             if stream.read(4) != b'\x7fELF':
+                continue
+            stream.seek(16)
+            if int.from_bytes(stream.read(2), "little") == 1:  # ET_REL, link input only
                 continue
         result = subprocess.run(['ldd', str(obj)], capture_output=True, text=True)
         if result.returncode or 'not found' in result.stdout:
