@@ -1,18 +1,23 @@
-FROM python:3.14-slim@sha256:cad9a2c871761c413caa6fdd6441c783451e740a48aaeba60ae62a8b53525ef6 AS runtime
+FROM python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e AS runtime
 
 # Debian stable security backports; retain signed APT verification.
 # Exact versions fail closed if no longer available; never fall back to an older package.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends --only-upgrade \
-        libssl3t64=3.5.7-1~deb13u3 \
-        openssl=3.5.7-1~deb13u3 \
-        openssl-provider-legacy=3.5.7-1~deb13u3 \
+        passwd=1:4.17.5-0+deb13u1 \
+        login.defs=1:4.17.5-0+deb13u1 \
+        libssl3t64=3.5.10-1~deb13u1 \
+        openssl=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
         libpcre2-8-0=10.46-1~deb13u3 \
         libsqlite3-0=3.46.1-7+deb13u2 \
         perl-base=5.40.1-6+deb13u1 \
         gzip=1.13-1+deb13u1 \
+    && for package in passwd login.defs; do \
+        test "$(dpkg-query -W -f='${Version}' "$package")" = '1:4.17.5-0+deb13u1' || exit 1; \
+    done \
     && for package in libssl3t64 openssl openssl-provider-legacy; do \
-        test "$(dpkg-query -W -f='${Version}' "$package")" = '3.5.7-1~deb13u3' || exit 1; \
+        test "$(dpkg-query -W -f='${Version}' "$package")" = '3.5.10-1~deb13u1' || exit 1; \
     done \
     && test "$(dpkg-query -W -f='${Version}' libpcre2-8-0)" = '10.46-1~deb13u3' \
     && test "$(dpkg-query -W -f='${Version}' libsqlite3-0)" = '3.46.1-7+deb13u2' \

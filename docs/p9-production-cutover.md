@@ -225,7 +225,7 @@ owner, auth, host/path, config, rollback and SQLite isolation checks stay enforc
    labels. Before any forward directories/data/Compose deployment, check the bound
    Shioaji capability labels and run the reviewed P8 capability probe against the
    inspected image content ID with `--network none`, no credentials, login or broker
-   calls. Installed Shioaji must be exactly 1.7.4; mismatches fail
+   calls. New builds require fresh Candidate and P8 acceptance before cutover. Installed Shioaji must be exactly 1.8.1; mismatches fail
    `accepted-runtime-market-capability`. Registry auth is temporary and removed.
 5. Copy only the verified Production backup into a newly created P9 data directory;
    create independent health/gateway directories and copy TLS state from the

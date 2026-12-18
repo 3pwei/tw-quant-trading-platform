@@ -50,7 +50,7 @@ image, font download or OS binary is included in the source manifest.
 | annotated-doc | 0.0.5 | MIT |
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.15.1 | MIT |
-| certifi | 2026.7.22 | MPL-2.0 |
+| certifi | 2026.11.20 | MPL-2.0 |
 | cffi | 2.1.1 | MIT-0 |
 | click | 8.5.0 | BSD-3-Clause |
 | contourpy | 1.3.3 | See exact archive license texts and PyPI classifiers |
@@ -69,7 +69,7 @@ image, font download or OS binary is included in the source manifest.
 | numpy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | pandas | 3.0.6 | See exact archive license texts and PyPI classifiers |
-| pillow | 12.3.0 | MIT-CMU |
+| pillow | 13.0.0 | MIT-CMU |
 | pycparser | 3.0 | BSD-3-Clause |
 | pydantic | 2.13.5 | MIT |
 | pydantic-core | 2.46.5 | MIT |
@@ -78,7 +78,7 @@ image, font download or OS binary is included in the source manifest.
 | python-dateutil | 2.9.0.post0 | Dual License |
 | python-dotenv | 1.2.3 | BSD-3-Clause |
 | pyyaml | 6.0.3 | MIT |
-| shioaji | 1.7.4 | NOASSERTION |
+| shioaji | 1.8.1 | NOASSERTION |
 | six | 1.17.0 | MIT |
 | starlette | 1.6.0 | BSD-3-Clause |
 | tw-quant-core | 1.2.0 | Repository-owned; no third-party license grant inferred |
@@ -90,4 +90,4 @@ image, font download or OS binary is included in the source manifest.
 | watchfiles | 1.2.0 | MIT |
 | websockets | 17.1 | BSD-3-Clause |
 
-The npm inventory covers 406 exact locked paths; bundled attribution/license texts remain included even for build-only or optional platform packages.
+The npm inventory covers 419 exact locked paths; bundled attribution/license texts remain included even for build-only or optional platform packages.

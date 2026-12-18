@@ -17,7 +17,7 @@ The first host check observes Legacy HEAD exactly
 `683bb4ebc4c4980480a4786136701ff458338a14`, then identifies the provider from the
 **running** Legacy market container environment, following its reviewed
 `MARKET_DATA_PROVIDER` / `MARKET_MODE` compatibility default. Shioaji may
-continue only when the approved P8 capability record proves 1.7.4 bound to
+continue only when the approved P8 capability record proves 1.8.1 bound to
 Candidate #21 (`37459015384`), Staging #16 (`37462725158`), the exact Platform SHA,
 artifact ZIP/file checksums and known-good Runtime A identity. Missing, old,
 wrong-version or mismatched approval, broker SDK and unsupported providers stop

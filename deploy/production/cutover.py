@@ -211,9 +211,12 @@ def shioaji_capability(pins, image=None, labels=None):
     require(isinstance(pins, dict), code)
     capabilities = pins.get('market_capabilities', {})
     require(isinstance(capabilities, dict), code)
+    # Historical evidence remains readable. New manifests and offline probes require 1.8.1.
+    historical = '479c934065f66d4e2b99eb8557ed752300144849bf344740b1505f9b45413c4e'
+    version = '1.7.4' if pins.get('manifest_sha256') == historical else '1.8.1'
     capability = capabilities.get('shioaji', {})
     require(isinstance(capability, dict) and capability.get('enabled') is True and
-            capability.get('version') == '1.7.4', code)
+            capability.get('version') == version, code)
     m = pins.get('manifest', {})
     require(isinstance(m, dict) and isinstance(m.get('provenance'), dict) and
             isinstance(m.get('images'), dict) and isinstance(m['images'].get('releases'), dict), code)
@@ -233,7 +236,7 @@ def shioaji_capability(pins, image=None, labels=None):
             capability.get('verified_staging_run_id') == pins.get('staging_run_id') and
             capability.get('binding') == binding, code)
     require(image is None or image == runtime['runtime'], code)
-    expected = {'io.tw-quant.capability.market.shioaji': 'true', 'io.tw-quant.shioaji.version': '1.7.4'}
+    expected = {'io.tw-quant.capability.market.shioaji': 'true', 'io.tw-quant.shioaji.version': version}
     require(labels is None or all(labels.get(k) == v for k, v in expected.items()), code)
     return expected
 
@@ -337,7 +340,7 @@ def offline_market_capability(image_id):
             '--user', '10001:10001', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
             '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=128m,uid=10001,gid=10001',
             '--entrypoint', 'python', '-i', image_id, '-', 'probe'], probe, timeout=60))
-        require(result == {'P8_SHIOAJI_CAPABILITY': 'PASS', 'shioaji_version': '1.7.4',
+        require(result == {'P8_SHIOAJI_CAPABILITY': 'PASS', 'shioaji_version': '1.8.1',
                           'execution_locked': True, 'external_order_calls': 0, 'external_cancel_calls': 0},
                 'accepted-runtime-market-capability')
     except Exception:

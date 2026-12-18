@@ -42,7 +42,7 @@ Runtime and Production control-plane bytes change. Before dispatch:
 
 1. a new Candidate built from the merged clean-deploy/Demo-boundary revision;
 2. P8 A deploy/restart, B deploy/restart, rollback/restart, 30-minute soak,
-   Shioaji 1.7.4 offline capability, image/SBOM/provenance/leakage, gateway,
+   Shioaji 1.8.1 offline capability, image/SBOM/provenance/leakage, gateway,
    execution-lock, credential-isolation, and Demo redaction acceptance;
 3. a reviewed binding commit that changes only
    `deploy/production/approved-p8.json` and `public-candidate.json` after the P8

@@ -7,32 +7,34 @@ COPY dashboard ./
 ENV NEXT_PUBLIC_BASE_PATH="" NEXT_PUBLIC_MARKET_API_URL=""
 RUN npm run build
 
-FROM golang:1.26.9-alpine3.23@sha256:6750308561953d451210ed1a8086d36c8c8bdcbf672d38d9d0d424b8a7a0216c AS caddy-build
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS caddy-build
 
 WORKDIR /build
 RUN set -eux; \
     apk add --no-cache ca-certificates; \
     test "$(go env GOOS)" = linux; \
     test "$(go env GOARCH)" = amd64; \
-    wget -O /tmp/caddy-source.tar.gz https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_buildable-artifact.tar.gz; \
-    echo 'b430516910839fbaf35c0a9e9df80d1e2e30aa792530293c39f4a97a1b2c9060  /tmp/caddy-source.tar.gz' | sha256sum -c -; \
+    wget -O /tmp/caddy-source.tar.gz https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_buildable-artifact.tar.gz; \
+    echo '07fe00aefec10b60d33e26bddf73d522fdd6d7d48dd0bf125fbce3238ec867e7  /tmp/caddy-source.tar.gz' | sha256sum -c -; \
     tar xzf /tmp/caddy-source.tar.gz -C /build; \
-    go mod edit -go=1.26.9 -require=golang.org/x/net@v0.60.0; \
-    go mod download golang.org/x/net@v0.60.0; \
-    grep -qx 'golang.org/x/net v0.60.0 h1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=' go.sum; \
+    go mod edit -go=1.27.5 -require=golang.org/x/net@v0.65.0; \
+    go get . golang.org/x/net@v0.65.0 github.com/klauspost/compress@v1.20.2; \
+    grep -Fqx 'github.com/klauspost/compress v1.20.2 h1:v5tiZvm1KGLyg5d5oXdXe3lsSPrbEUiKoXGia//I7Qo=' go.sum; \
+    grep -qx 'golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=' go.sum; \
     go mod vendor; \
     install -d -m 0755 /out; \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
       -trimpath -buildvcs=false -mod=vendor -tags 'nobadger nomysql nopgx' \
-      -ldflags '-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.7+go1.26.9.xnet0.60.0' \
+      -ldflags '-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.9+go1.27.5.xnet0.65.0' \
       -o /out/caddy .; \
-    /out/caddy build-info | grep -Eq '^go[[:space:]]+go1\.26\.9$'; \
-    /out/caddy build-info | grep -Eq '^dep[[:space:]]+golang.org/x/net[[:space:]]+v0\.60\.0([[:space:]]|$)'
+    /out/caddy build-info | grep -Eq '^go[[:space:]]+go1\.27\.5$'; \
+    /out/caddy build-info | grep -Eq '^dep[[:space:]]+golang.org/x/net[[:space:]]+v0\.65\.0([[:space:]]|$)'
 
-FROM alpine:3.23.6@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0
+FROM alpine:3.23.7@sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63
 COPY --from=caddy-build --chmod=0755 /out/caddy /usr/bin/caddy
 RUN set -eux; \
     test "$(apk --print-arch)" = x86_64; \
+    apk add --no-cache --upgrade busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0; \
     apk add --no-cache ca-certificates curl mailcap; \
     mkdir -p /data /config /srv; \
     addgroup -g 10000 -S caddy \
@@ -43,7 +45,7 @@ ARG PLATFORM_SOURCE_SHA
 ARG PIPELINE_REVISION
 LABEL org.opencontainers.image.revision="${PLATFORM_SOURCE_SHA}" \
       io.tw-quant.pipeline.revision="${PIPELINE_REVISION}" \
-      org.opencontainers.image.version="2.11.7+go1.26.9.xnet0.60.0" \
+      org.opencontainers.image.version="2.11.9+go1.27.5.xnet0.65.0" \
       org.opencontainers.image.licenses="Apache-2.0"
 COPY deploy/staging/Caddyfile /etc/caddy/Caddyfile
 COPY --from=dashboard-build --chown=caddy:caddy /src/out /srv

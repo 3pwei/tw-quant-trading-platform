@@ -18,7 +18,7 @@ def verify_image_packages():
         version = subprocess.check_output(
             ["dpkg-query", "-W", "-f=${Version}", package], text=True
         )
-        if version != "3.5.7-1~deb13u3":
+        if version != "3.5.10-1~deb13u1":
             raise AssertionError(f"Unexpected {package} version: {version}")
         print(f"{package}: {version}", flush=True)
     cli_version = subprocess.check_output(["openssl", "version"], text=True).strip()
