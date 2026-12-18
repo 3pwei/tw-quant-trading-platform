@@ -66,3 +66,7 @@ The public runtime tests passed. The SSL fix explicitly points OpenSSL at the De
 The native inventory records 199 ELF objects for the public slice and 201 for the fixture. Shioaji adds its CLI and _core.abi3.so. The latter links libm, libc, pthread, dl, rt and the glibc loader. NumPy uses wheel-bundled OpenBLAS, gfortran and quadmath plus system libstdc++ and libgcc. CPython _uuid, _curses and _sqlite3 retain libuuid1 2.41.5-0+deb13u1, libncursesw6 and libtinfo6 6.5+20250216-2, and libsqlite3-0 3.46.1-7+deb13u2 respectively. The original timeout and cat link only libc and the loader. No libacl1 is required. Shioaji capability, synthetic contract lookup and the container-local watchdog passed without an account.
 
 **Decision.** Public fixture feasibility passed. Security failed. Promotion remains blocked. Continue testing B only as an isolated option. A private provider check, full release provenance, deployment diagnostics, independent license review of redistributed slices and release rollback acceptance remain outstanding. No private artifacts, published images, deployment or approval changes are part of this experiment.
+
+## SBOM scope
+
+The original Trivy CycloneDX files enumerate OS packages and wheels but omit unmanaged CPython. Subsequent runs also retain an additive CycloneDX copy with the observed CPython version and SHA-256 of both the executable and libpython. This improves inventory only. It does not add independent CVE matching for CPython or statically bundled native code. Review upstream interpreter security before promotion.

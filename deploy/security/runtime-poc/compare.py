@@ -1,6 +1,7 @@
 import json
 import sys
 import re
+import uuid
 from pathlib import Path
 
 
@@ -19,6 +20,30 @@ def metrics(report, expected):
     return dict(os=len(packages), python=len(python), high=sum(v['Severity']=='HIGH' for v in findings),
                 critical=sum(v['Severity']=='CRITICAL' for v in findings), unique=len(ids),
                 fixable=len(ids-unfixed), unfixed=len(unfixed), ids=sorted(ids))
+
+
+
+def supplement(sbom, runtime):
+    """Produce a distinct BOM, retaining all scanner components and findings."""
+    assert runtime['version'].startswith('3.14.') and len(runtime['files']) == 2
+    sbom['serialNumber'] = 'urn:uuid:' + str(uuid.uuid4())
+    root = sbom['metadata']['component']['bom-ref']
+    dependency = next((d for d in sbom['dependencies'] if d['ref'] == root), None)
+    if dependency is None:
+        dependency = {'ref': root, 'dependsOn': []}
+        sbom['dependencies'].append(dependency)
+    for path, digest in runtime['files'].items():
+        assert re.fullmatch('[a-f0-9]{64}', digest)
+        ref = 'urn:sha256:' + digest
+        binary = path.startswith('/usr/local/bin/')
+        sbom['components'].append({
+            'type': 'application' if binary else 'library', 'bom-ref': ref,
+            'name': 'CPython' if binary else 'libpython', 'version': runtime['version'],
+            'hashes': [{'alg': 'SHA-256', 'content': digest}],
+            'properties': [{'name': 'runtime:path', 'value': path}],
+        })
+        dependency.setdefault('dependsOn', []).append(ref)
+    return sbom
 
 
 if __name__ == '__main__':
@@ -47,3 +72,6 @@ if __name__ == '__main__':
         if image == 'min-fixture':
             assert ('shioaji', '1.8.1') in components
         print(image, metrics(report, required))
+        runtime = json.loads((directory / (image+'.interpreter')).read_text())
+        print(image, 'CPython', runtime['version'])
+        (directory / (image+'.supplemented.cdx.json')).write_text(json.dumps(supplement(sbom, runtime)))

@@ -31,3 +31,14 @@ class RuntimeComparison(unittest.TestCase):
         self.report['Metadata']['OS']['Family'] = 'unknown'
         with self.assertRaises(AssertionError):
             metrics(self.report, {'libc6'})
+
+    def test_interpreter_supplement_preserves_findings_and_dependencies(self):
+        supplement = runpy.run_path(str(ROOT / 'compare.py'))['supplement']
+        bom = {'metadata': {'component': {'bom-ref': 'root'}},
+               'components': [{'name': 'original'}], 'vulnerabilities': [{'id': 'test'}],
+               'dependencies': [{'ref': 'root', 'dependsOn': ['original']}]}
+        result = supplement(bom, {'version': '3.14.0', 'files': {
+            '/usr/local/bin/python3.14': 'a'*64, '/usr/local/lib/libpython3.14.so.1.0': 'b'*64}})
+        self.assertEqual([p['name'] for p in result['components']], ['original', 'CPython', 'libpython'])
+        self.assertEqual(result['vulnerabilities'], [{'id': 'test'}])
+        self.assertEqual(len(result['dependencies'][0]['dependsOn']), 3)
