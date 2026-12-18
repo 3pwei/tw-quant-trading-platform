@@ -64,12 +64,12 @@ class ContainerOriginHardeningTests(unittest.TestCase):
             encoding="utf-8"
         )
         for expected in (
-            "golang:1.27.4-alpine3.23@sha256:f70850ef6ce341e8b6427f677049145d63c0b7ce002d4d7e3d464828b1b96dcd",
+            "golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868",
             "caddy_2.11.9_buildable-artifact.tar.gz",
             "07fe00aefec10b60d33e26bddf73d522fdd6d7d48dd0bf125fbce3238ec867e7",
-            "go mod edit -go=1.27.4 -require=golang.org/x/net@v0.65.0",
+            "go mod edit -go=1.27.5 -require=golang.org/x/net@v0.65.0",
             "golang.org/x/net v0.65.0 h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw=",
-            "go1\\.27\\.4",
+            "go1\\.27\\.5",
             "golang.org/x/net[[:space:]]+v0\\.65\\.0",
             "COPY --from=caddy-build --chmod=0755 /out/caddy /usr/bin/caddy",
         ):

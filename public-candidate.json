@@ -82,7 +82,7 @@
     },
     {
       "path": "Dockerfile",
-      "sha256": "602026a08b02b08c9bfc8a0a347cb1c4a47606e80d1a025014d1929c757a95fd"
+      "sha256": "4f2774204b521bcf44a502ea8f98df43692b4c0226caa658aa2091cfb53aaa7f"
     },
     {
       "path": "README.md",
@@ -450,7 +450,7 @@
     },
     {
       "path": "deploy/lightsail/Dockerfile.gateway",
-      "sha256": "70e62bac868a80b28758601b3d691677d9c8e76d986b2e3509c8775875eda899"
+      "sha256": "5bb367a3f043b67178ec748d85e6ab9dd4dfbce037aa6bfceef6be683d38f3a4"
     },
     {
       "path": "deploy/lightsail/bootstrap.sh",
@@ -630,11 +630,11 @@
     },
     {
       "path": "deploy/staging/Dockerfile.gateway",
-      "sha256": "39e0c91603e5073eaccfd70998b328f0b43691c19818c6c7fcdba03649e297e7"
+      "sha256": "ba0a304bc57d613484d3d817296b763d935c7b35cfcf108ce774f6fc7eabb758"
     },
     {
       "path": "deploy/staging/Dockerfile.runtime",
-      "sha256": "e670817d66c0d912d4b40c339138c225fadbf68f7e7f27a61fc9b6d49ab46692"
+      "sha256": "d5f2942bd2de309295f77ee518d236361949502c98bc417a5b70f55251fbbd88"
     },
     {
       "path": "deploy/staging/acceptance_evidence.py",
@@ -742,7 +742,7 @@
     },
     {
       "path": "docs/dependency-notices.json",
-      "sha256": "9645eb0ce00f2770c3d9c7b0ad6bed42936b4ab462cd4457fc837ca1aaa13073"
+      "sha256": "505ab211ec6c9e3fb4b5cb16a75a32867f54531785b210c9495ff8e3be4e068b"
     },
     {
       "path": "docs/deployment.md",
@@ -874,7 +874,7 @@
     },
     {
       "path": "tests/test_container_origin_hardening.py",
-      "sha256": "ba732afb2d69c7734f40d942f5a1f51c4d8b080735c304ea3c42a586aa359659"
+      "sha256": "c13f2311927ed5c33a33e6cd5e7e695466f0c491e68afdf214ef9506da6efbe7"
     },
     {
       "path": "tests/test_costs.py",
@@ -1070,7 +1070,7 @@
     },
     {
       "path": "tests/test_p8_staging.py",
-      "sha256": "d57ee984c0a9171af5d6dafee713513d942e0faa0a39cfa94310d645fdbc0af8"
+      "sha256": "c85d1c12728dc832e645c9d63c664606a65e529fc455647f46a6bea943d605ff"
     },
     {
       "path": "tests/test_p9_approval_inventory.py",
@@ -1210,7 +1210,7 @@
     },
     {
       "path": "tools/verify_publication_policy.py",
-      "sha256": "15f43c25f9961a218a1bcc7c1fbb02e138e3803792df791327800d3c4008a11a"
+      "sha256": "08744056279442267eb26c6518802feb5409af93a3b4fea94dcc3b6300341978"
     },
     {
       "path": "tw_quant/__init__.py",

@@ -4,6 +4,8 @@ FROM python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240
 # Exact versions fail closed if no longer available; never fall back to an older package.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends --only-upgrade \
+        passwd=1:4.17.5-0+deb13u1 \
+        login.defs=1:4.17.5-0+deb13u1 \
         libssl3t64=3.5.10-1~deb13u1 \
         openssl=3.5.10-1~deb13u1 \
         openssl-provider-legacy=3.5.10-1~deb13u1 \
@@ -11,6 +13,9 @@ RUN apt-get update \
         libsqlite3-0=3.46.1-7+deb13u2 \
         perl-base=5.40.1-6+deb13u1 \
         gzip=1.13-1+deb13u1 \
+    && for package in passwd login.defs; do \
+        test "$(dpkg-query -W -f='${Version}' "$package")" = '1:4.17.5-0+deb13u1' || exit 1; \
+    done \
     && for package in libssl3t64 openssl openssl-provider-legacy; do \
         test "$(dpkg-query -W -f='${Version}' "$package")" = '3.5.10-1~deb13u1' || exit 1; \
     done \

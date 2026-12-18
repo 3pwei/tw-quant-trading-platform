@@ -27,10 +27,10 @@
         }
       ],
       "name": "caddy",
-      "provenance": "official GitHub buildable release artifact rebuilt with pinned Go 1.27.4 and golang.org/x/net 0.65.0; checksum and module sum pinned in gateway Dockerfile",
+      "provenance": "official GitHub buildable release artifact rebuilt with pinned Go 1.27.5 and golang.org/x/net 0.65.0; checksum and module sum pinned in gateway Dockerfile",
       "sha256": "07fe00aefec10b60d33e26bddf73d522fdd6d7d48dd0bf125fbce3238ec867e7",
       "source": "https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_buildable-artifact.tar.gz",
-      "version": "2.11.9+go1.27.4.xnet0.65.0"
+      "version": "2.11.9+go1.27.5.xnet0.65.0"
     }
   ],
   "containers": [
@@ -51,7 +51,7 @@
     },
     {
       "dockerfile": "deploy/lightsail/Dockerfile.gateway",
-      "image": "golang:1.27.4-alpine3.23@sha256:f70850ef6ce341e8b6427f677049145d63c0b7ce002d4d7e3d464828b1b96dcd",
+      "image": "golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868",
       "policy": "Retain upstream and OS package copyright/license files; build stage only; no base-image layers included in final image or source tree."
     },
     {
@@ -66,9 +66,9 @@
     }
   ],
   "inputs": {
-    "Dockerfile": "602026a08b02b08c9bfc8a0a347cb1c4a47606e80d1a025014d1929c757a95fd",
+    "Dockerfile": "4f2774204b521bcf44a502ea8f98df43692b4c0226caa658aa2091cfb53aaa7f",
     "dashboard/package-lock.json": "6b1af8d0451184522705a021136a22572809c190f3e050905ad90b9297ff1d95",
-    "deploy/lightsail/Dockerfile.gateway": "70e62bac868a80b28758601b3d691677d9c8e76d986b2e3509c8775875eda899",
+    "deploy/lightsail/Dockerfile.gateway": "5bb367a3f043b67178ec748d85e6ab9dd4dfbce037aa6bfceef6be683d38f3a4",
     "uv.lock": "730079af1140652c9a6188d763ddf7bb52bbd1738c91b50c1c7ddaccf892f513"
   },
   "npm": [
