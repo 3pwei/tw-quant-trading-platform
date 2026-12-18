@@ -23,6 +23,23 @@ def docker(*args, timeout=60):
     return subprocess.check_output(['docker', *args], text=True, timeout=timeout).strip()
 
 
+# Passive timestamp sample. This does not invoke healthcheck or affect its deadline.
+OBSERVE = """
+import json, time
+from pathlib import Path
+marker = Path('/tmp/tw-quant-execution-generation')
+state = Path('/run/tw-quant-execution/health.json')
+end = time.monotonic() + 5
+while time.monotonic() < end:
+    if marker.exists() and state.exists():
+        doc = json.loads(state.read_text())
+        if doc['generation'] == marker.read_text().strip():
+            print(doc['heartbeat_at'])
+            break
+    time.sleep(0.02)
+"""
+
+
 def check(image, volume):
     worker = image.endswith('worker')
     health = ['python', '-m', 'tw_quant.execution_service', 'healthcheck'] if worker else [
@@ -52,7 +69,10 @@ def check(image, volume):
                 docker('restart', cid)
                 probe()
             # Use the same initial grace as Compose, with a single health request.
-            time.sleep(10 if worker else 30)
+            grace_end = time.monotonic() + (10 if worker else 30)
+            if worker:
+                first = docker("exec", cid, "python", "-c", OBSERVE, timeout=5)
+            time.sleep(max(0, grace_end - time.monotonic()))
             before = time.monotonic()
             docker('exec', cid, *health, timeout=5)
             latency = time.monotonic() - before
@@ -80,6 +100,8 @@ def check(image, volume):
             def stamp(value):
                 return datetime.fromisoformat(value.replace("Z", "+00:00"))
             startup = (stamp(timestamps[-1])-stamp(started)).total_seconds() if timestamps else None
+            if worker and first:
+                startup = (stamp(first) - stamp(started)).total_seconds()
             print(image, iteration, "startup", startup, "bytes", info['Size'], len(packages), 'health_ms', latency*1000,
                   'healthy_upper_bound_s', time.monotonic()-start,
                   docker('stats', '--no-stream', '--format', '{{.MemUsage}}', cid), flush=True)

@@ -24,4 +24,4 @@ The Dockerfile is a suffix for the original build recipe. The source stage is lo
 | Excluded | Tk extension cannot resolve Tcl/Tk in slim. No application Tk imports. Headers and link inputs excluded from the headless slice |
 | Unverified | Private wheel, late-loaded libraries outside exercised paths, external DNS and broker access, complete SBOM reconciliation, full deployment rollback |
 
-The rollback simulation reuses only a fresh role-specific volume across A, B and A. Each new container is network-isolated. Timing uses Docker timestamps where a startup log exists. A health upper bound includes the Compose grace interval. Memory is a single Docker stats sample. These are diagnostic measurements, not a benchmark.
+The rollback simulation reuses only a fresh role-specific volume across A, B and A. Each new container is network-isolated. Timing uses Docker timestamps for Market and the first observed current-generation heartbeat for Worker. A health upper bound includes the Compose grace interval. Memory is a single Docker stats sample. These are diagnostic measurements, not a benchmark.

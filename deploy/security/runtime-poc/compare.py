@@ -1,5 +1,6 @@
 import json
 import sys
+import re
 from pathlib import Path
 
 
@@ -35,6 +36,13 @@ if __name__ == '__main__':
                 if p.get('Release'):
                     version += '-' + p['Release']
                 assert (p['Name'], version) in components, (image, p['Name'], version)
+        installed = json.loads((directory / (image+'.python')).read_text())
+        def normalized(name):
+            return re.sub(r'[-_.]+', '-', name).lower()
+        wheel_inventory = {(normalized(k), v) for k, v in installed.items()}
+        scanned = {(normalized(p['Name']), p['Version']) for r in report['Results']
+                   if r.get('Type') == 'python-pkg' for p in r.get('Packages', [])}
+        assert wheel_inventory == scanned, wheel_inventory ^ scanned
         assert ('tw-quant-core', '1.2.0') in components
         if image == 'min-fixture':
             assert ('shioaji', '1.8.1') in components
