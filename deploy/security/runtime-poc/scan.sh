@@ -1,8 +1,9 @@
 set -euo pipefail
 out=$RUNNER_TEMP/evidence
+export TRIVY_CACHE_DIR="$RUNNER_TEMP/poc-trivy"
 trivy image --download-db-only
 trivy --version | tee "$out/version"
-db=$HOME/.cache/trivy/db/trivy.db
+db=$TRIVY_CACHE_DIR/db/trivy.db
 sha256sum "$db" > "$out/database"
 failed=0
 for image in base-market base-worker min-market min-worker min-fixture; do

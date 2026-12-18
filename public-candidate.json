@@ -54,7 +54,7 @@
     },
     {
       "path": ".github/workflows/runtime-security-poc.yml",
-      "sha256": "de8630ebfdfb35ba18ec863df5bea40650aab44d5e04d8295812c04fa2c655c4"
+      "sha256": "804b79398d868e32beff04adb645929d15309ace5e38780a0489962794ff9a03"
     },
     {
       "path": ".github/workflows/security-exception-expiry.yml",
@@ -633,8 +633,12 @@
       "sha256": "2b61a554a02b8c2563bbabb8e773cc01e19db217d6ca5ae1a1b901eabff4f0d6"
     },
     {
+      "path": "deploy/security/runtime-poc/README.md",
+      "sha256": "5b8d45895c9823a7e1be7732bb063f8ef75b1a49bc1fded756e55253c61258dc"
+    },
+    {
       "path": "deploy/security/runtime-poc/check.py",
-      "sha256": "331bc771dde2df6d487198a58371c6d900c5d577e7734ab8d7a5c6217083cf7b"
+      "sha256": "69a264bcfb2fa28d8137375e53906135432d73668d0407905af6b46b438068b1"
     },
     {
       "path": "deploy/security/runtime-poc/collect.py",
@@ -646,7 +650,7 @@
     },
     {
       "path": "deploy/security/runtime-poc/probe.py",
-      "sha256": "f092f6cd31dba5f52c5e50386c3870828c6466fc95b4060151b1a0b1bbdd77ab"
+      "sha256": "a037fdf48b8079de905ad661c86f296c205c393b64b4571d8e1fb8995819c102"
     },
     {
       "path": "deploy/security/runtime-poc/run.sh",
@@ -654,7 +658,7 @@
     },
     {
       "path": "deploy/security/runtime-poc/scan.sh",
-      "sha256": "5013ec919d774d3dca3bb286b757dd6edd952a6f73b37a4f8ef26f24d69e89f3"
+      "sha256": "64810f68d484b6d40a9ed444b666581e33eebe51da06eacf57b2615dee2e4217"
     },
     {
       "path": "deploy/staging/Caddyfile",

@@ -1,6 +1,8 @@
 import json
 import subprocess
 import time
+from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 
@@ -31,12 +33,17 @@ def check(image, volume):
     def probe():
         return docker(
             'run', '--rm', *safe, *mounts, image, 'python', '-c', (base / 'probe.py').read_text())
-    packages = json.loads(probe().splitlines()[-1])
-    (out / (image + '.python')).write_text(json.dumps(packages))
+    print(image, "image bytes", info["Size"], flush=True)
     if image.startswith('min'):
         (out / (image + '.inventory')).write_text(docker('run', '--rm', *safe, image, 'cat', '/inventory.json'))
+    packages = json.loads(probe().splitlines()[-1])
+    (out / (image + '.python')).write_text(json.dumps(packages))
     if image == 'min-fixture':
         return
+    if image.endswith("market"):
+        for name in ["test_paper_recovery.py", "test_paper_broker_adapter.py", "test_replay_trading.py"]:
+            docker("run", "--rm", *safe, "-v", f"{Path.cwd()}/tests/{name}:/cases/{name}:ro",
+                   image, "python", "-m", "unittest", "discover", "-s", "/cases", "-p", name, "-v")
     start = time.monotonic()
     cid = docker('run', '-d', *safe, *mounts, image)
     try:
@@ -49,13 +56,31 @@ def check(image, volume):
             before = time.monotonic()
             docker('exec', cid, *health, timeout=5)
             latency = time.monotonic() - before
+            if not worker:
+                docker("exec", cid, "python", "-c",
+                       "from websockets.sync.client import connect; import json\n"
+                       "with connect('ws://127.0.0.1:8000/ws/market/TMF', open_timeout=3, close_timeout=1) as ws:"
+                       " assert json.loads(ws.recv(timeout=3))['type']", timeout=5)
             if worker:
                 data = json.loads(docker('exec', cid, 'cat', '/run/tw-quant-execution/health.json'))
+                if iteration:
+                    assert generation != data["generation"]
+                generation = data["generation"]
+                negative = subprocess.run(["docker", "exec", "-e", "LIVE_EXECUTION_GENERATION_PATH=/tmp/missing-poc", cid, *health], timeout=5)
+                assert negative.returncode == 1
                 for key, expected in dict(locked=True, enabled=False, connected=False,
                         ordering_enabled=False, execution_state='disabled', recovery_status='locked',
                         external_order_calls=0, external_cancel_calls=0).items():
                     assert type(data[key]) is type(expected) and data[key] == expected, key
-            print(image, iteration, info['Size'], len(packages), 'health_ms', latency*1000,
+            logs = subprocess.check_output(["docker", "logs", "--timestamps", cid],
+                                           stderr=subprocess.STDOUT, text=True)
+            marker = "live execution service started" if worker else "Application startup complete"
+            timestamps = [line.split()[0] for line in logs.splitlines() if marker in line]
+            started = docker("inspect", "-f", "{{.State.StartedAt}}", cid)
+            def stamp(value):
+                return datetime.fromisoformat(value.replace("Z", "+00:00"))
+            startup = (stamp(timestamps[-1])-stamp(started)).total_seconds() if timestamps else None
+            print(image, iteration, "startup", startup, "bytes", info['Size'], len(packages), 'health_ms', latency*1000,
                   'healthy_upper_bound_s', time.monotonic()-start,
                   docker('stats', '--no-stream', '--format', '{{.MemUsage}}', cid), flush=True)
             start = time.monotonic()
@@ -66,10 +91,14 @@ def check(image, volume):
         docker('rm', '-f', cid)
 
 
-for role in ['worker', 'market', 'fixture']:
+def sequence(role):
     volume = docker('volume', 'create')
     try:
         for prefix in (['min'] if role == 'fixture' else ['base', 'min', 'base']):
             check(prefix + '-' + role, volume)
     finally:
         docker('volume', 'rm', volume, volume + '-health')
+
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    list(pool.map(sequence, ["worker", "market", "fixture"]))

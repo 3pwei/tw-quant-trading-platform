@@ -56,4 +56,11 @@ if inv.exists():
     assert not any(Path(x).exists() for x in ['/bin/sh', '/bin/bash', '/usr/bin/apt'])
     for lib in ['libsqlite3.so.0', 'libffi.so.8', 'libuuid.so.1']:
         ctypes.CDLL(lib)
+if Path("/app/staging_composition.py").exists():
+    from types import SimpleNamespace
+    from tw_quant.broker.shioaji_production import ShioajiProductionExecutionClient as Client
+    assert md.version("shioaji") == "1.8.1"
+    contract = SimpleNamespace(code="TMFTEST")
+    api = SimpleNamespace(Contracts=SimpleNamespace(Futures={contract.code: contract}))
+    assert Client._contract(api, contract.code) is contract
 print(json.dumps({d.name: d.version for d in md.distributions()}, sort_keys=True))
