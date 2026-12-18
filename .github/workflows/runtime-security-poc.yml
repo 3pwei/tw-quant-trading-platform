@@ -1,0 +1,63 @@
+name: Runtime Security PoC
+on:
+  push:
+    branches: [poc/distroless-python-runtime]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify reviewed tree and prepare public-only capability fixture
+        run: |
+          python tools/verify_public_candidate.py
+          python -m unittest discover -s tests -p 'test_p8_shioaji_capability.py' -v
+          install -d -m 700 "${RUNNER_TEMP}/shioaji-source"
+          git archive HEAD | tar -x -C "${RUNNER_TEMP}/shioaji-source"
+          python deploy/staging/runtime_source.py create --root "${RUNNER_TEMP}/shioaji-source" --revision "$GITHUB_SHA"
+          # Empty public fixture only exercises the wheel-install boundary; no strategy or broker credentials.
+          python - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          path = Path(os.environ['RUNNER_TEMP']) / 'capability-fixture.whl'
+          prefix = 'p8_capability_fixture-0.0.0.dist-info/'
+          with zipfile.ZipFile(path, 'w') as wheel:
+              wheel.writestr('p8_capability_fixture/__init__.py', '')
+              wheel.writestr(prefix + 'METADATA', 'Metadata-Version: 2.1\nName: p8-capability-fixture\nVersion: 0.0.0\n')
+              wheel.writestr(prefix + 'WHEEL', 'Wheel-Version: 1.0\nGenerator: p8-public-ci\nRoot-Is-Purelib: true\nTag: py3-none-any\n')
+              wheel.writestr(prefix + 'RECORD', '')
+          PY
+      - name: Build disposable local images
+        id: build
+        run: bash deploy/security/runtime-poc/run.sh
+      - name: Offline Shioaji and watchdog
+        env:
+          P8_PROBE_TEST_IMAGE: min-fixture
+        run: |
+          python deploy/staging/shioaji_capability.py image --image min-fixture
+          python -m unittest discover -s tests -p 'test_p8_probe_timeout.py' -v
+      - name: Isolated runtime comparison
+        if: always() && steps.build.outcome == 'success'
+        run: python deploy/security/runtime-poc/check.py
+      - name: Initialize Trivy
+        if: always() && steps.build.outcome == 'success'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: base-market
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '1'
+      - name: Frozen DB comparison and enforcement
+        if: always() && steps.build.outcome == 'success'
+        run: bash deploy/security/runtime-poc/scan.sh
+      - name: Preserve public fixture reports
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: runtime-poc
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
