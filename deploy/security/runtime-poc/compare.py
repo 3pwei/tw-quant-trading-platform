@@ -26,4 +26,16 @@ if __name__ == '__main__':
         required = {'libc6', 'libsqlite3-0', 'coreutils', 'libssl3t64', 'tzdata'}
         if image.startswith('min'):
             required.update(json.loads((directory / (image+'.inventory')).read_text())['packages'])
-        print(image, metrics(json.loads((directory / (image+'.json')).read_text()), required))
+        report = json.loads((directory / (image+'.json')).read_text())
+        sbom = json.loads((directory / (image+'.cdx')).read_text())
+        components = {(p['name'], p.get('version')) for p in sbom['components']}
+        for result in report['Results']:
+            for p in result.get('Packages', []):
+                version = (str(p['Epoch'])+':' if p.get('Epoch') else '') + p['Version']
+                if p.get('Release'):
+                    version += '-' + p['Release']
+                assert (p['Name'], version) in components, (image, p['Name'], version)
+        assert ('tw-quant-core', '1.2.0') in components
+        if image == 'min-fixture':
+            assert ('shioaji', '1.8.1') in components
+        print(image, metrics(report, required))

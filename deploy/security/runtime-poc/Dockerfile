@@ -9,7 +9,7 @@ COPY --from=collect /usr/local/ /usr/local/
 COPY --from=source /app/ /app/
 COPY --from=source /data/ /data/
 COPY --from=source /run/tw-quant-execution/ /run/tw-quant-execution/
-ENV LD_LIBRARY_PATH=/usr/local/lib PATH=/app/.venv/bin:/usr/local/bin:/usr/bin HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 XDG_CACHE_HOME=/tmp/.cache MPLCONFIGDIR=/tmp/matplotlib NUMBA_CACHE_DIR=/tmp/numba
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt SSL_CERT_DIR=/etc/ssl/certs OPENSSL_CONF=/etc/ssl/openssl.cnf LD_LIBRARY_PATH=/usr/local/lib PATH=/app/.venv/bin:/usr/local/bin:/usr/bin HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 XDG_CACHE_HOME=/tmp/.cache MPLCONFIGDIR=/tmp/matplotlib NUMBA_CACHE_DIR=/tmp/numba
 WORKDIR /app
 USER 10001:10001
 FROM minimal AS market
