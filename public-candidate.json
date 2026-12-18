@@ -53,6 +53,10 @@
       "sha256": "90961c23694fb3dfbb8353be7ebe01f7d2c6a77a4c5b8ca926adf3537a104fad"
     },
     {
+      "path": ".github/workflows/runtime-security-poc.yml",
+      "sha256": "de8630ebfdfb35ba18ec863df5bea40650aab44d5e04d8295812c04fa2c655c4"
+    },
+    {
       "path": ".github/workflows/security-exception-expiry.yml",
       "sha256": "4a7f0ede25b910d75506be455579ef4c85f82f8d9249eb9674edf7970d20e0e6"
     },
@@ -623,6 +627,34 @@
     {
       "path": "deploy/security/python_sast.py",
       "sha256": "d4a198b3943347c2f96a6c1191922c24358426b330f5dce7d7bee5ef9116260b"
+    },
+    {
+      "path": "deploy/security/runtime-poc/Dockerfile",
+      "sha256": "d060f03c7fd028b8ecedc67326c2456941cc1603b2d57e27e7a3f1a78cbb02b5"
+    },
+    {
+      "path": "deploy/security/runtime-poc/check.py",
+      "sha256": "9c005e45685f70f10299ea4e2921e5e6cd9d3a1519de41f62218ab5a3d406c47"
+    },
+    {
+      "path": "deploy/security/runtime-poc/collect.py",
+      "sha256": "5bec5ed0fe7676df795536e8b5c94278bac42c141fe950458d09a1e96f038dfe"
+    },
+    {
+      "path": "deploy/security/runtime-poc/compare.py",
+      "sha256": "2b8b6dc14bafd011d9cc5d78d94080d0f2c7aa2c4b801cd780b56c154a412fdc"
+    },
+    {
+      "path": "deploy/security/runtime-poc/probe.py",
+      "sha256": "f092f6cd31dba5f52c5e50386c3870828c6466fc95b4060151b1a0b1bbdd77ab"
+    },
+    {
+      "path": "deploy/security/runtime-poc/run.sh",
+      "sha256": "dfdb0cae893bdef5a499daf5c1618d188673a41fdf3613fc6c84be156436392f"
+    },
+    {
+      "path": "deploy/security/runtime-poc/scan.sh",
+      "sha256": "5013ec919d774d3dca3bb286b757dd6edd952a6f73b37a4f8ef26f24d69e89f3"
     },
     {
       "path": "deploy/staging/Caddyfile",
