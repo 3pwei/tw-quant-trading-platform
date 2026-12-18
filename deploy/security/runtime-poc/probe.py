@@ -54,7 +54,7 @@ if inv.exists():
         for filename in [obj, *libs]:
             assert Path(filename).is_file(), filename
     assert not any(Path(x).exists() for x in ['/bin/sh', '/bin/bash', '/usr/bin/apt'])
-    for lib in ['libsqlite3.so.0', 'libffi.so.8', 'libuuid.so.1']:
+    for lib in ['libsqlite3.so.0', 'libffi.so.8']:
         ctypes.CDLL(lib)
 if Path("/app/staging_composition.py").exists():
     from types import SimpleNamespace
@@ -63,4 +63,3 @@ if Path("/app/staging_composition.py").exists():
     contract = SimpleNamespace(code="TMFTEST")
     api = SimpleNamespace(Contracts=SimpleNamespace(Futures={contract.code: contract}))
     assert Client._contract(api, contract.code) is contract
-print(json.dumps({d.name: d.version for d in md.distributions()}, sort_keys=True))

@@ -48,9 +48,9 @@ def supplement(sbom, runtime):
 
 if __name__ == '__main__':
     directory = Path(sys.argv[1])
-    for image in ['base-market', 'base-worker', 'min-market', 'min-worker', 'min-fixture']:
+    for image in ['base-market', 'base-worker', 'old-market', 'old-worker', 'min-market', 'min-worker', 'min-fixture']:
         required = {'libc6', 'libsqlite3-0', 'coreutils', 'libssl3t64', 'tzdata'}
-        if image.startswith('min'):
+        if not image.startswith('base'):
             required.update(json.loads((directory / (image+'.inventory')).read_text())['packages'])
         report = json.loads((directory / (image+'.json')).read_text())
         sbom = json.loads((directory / (image+'.cdx')).read_text())
@@ -61,6 +61,9 @@ if __name__ == '__main__':
                 if p.get('Release'):
                     version += '-' + p['Release']
                 assert (p['Name'], version) in components, (image, p['Name'], version)
+        if image.startswith('min'):
+            assert ('libsqlite3-0', '3.55.0-1') in components
+            assert not {'libuuid1', 'libncursesw6', 'libtinfo6', 'libreadline8t64'} & {p[0] for p in components}
         installed = json.loads((directory / (image+'.python')).read_text())
         def normalized(name):
             return re.sub(r'[-_.]+', '-', name).lower()

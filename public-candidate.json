@@ -634,11 +634,11 @@
     },
     {
       "path": "deploy/security/runtime-poc/README.md",
-      "sha256": "a0a589ee0ce9438ba71e6e82d23c9fac304b91245f03fbc4cadd48ce1b695c55"
+      "sha256": "0a2eddec8f476dc2757d9238dbfd563d036d8abe1ca2304ff4be104414119527"
     },
     {
       "path": "deploy/security/runtime-poc/check.py",
-      "sha256": "b945df926faf31fc3cd861b34d5942d9cbb4603ebf06b96fd9116b0f27efe554"
+      "sha256": "b260ffa6a50e2ff5f9817679626894018df5a4690d3a516ffb2e2c105bfb87c9"
     },
     {
       "path": "deploy/security/runtime-poc/collect.py",
@@ -646,7 +646,11 @@
     },
     {
       "path": "deploy/security/runtime-poc/compare.py",
-      "sha256": "3f54196c6d60a9e41362a93c87bfe28058b87391e6ba20d17f9be9de336ed8fb"
+      "sha256": "f10bbe35cda028b7547464777a1453db88b3e438676378f549004b2ad6bdea92"
+    },
+    {
+      "path": "deploy/security/runtime-poc/durability.py",
+      "sha256": "c5133dfab36b406fe418356fd8e6af3a57860ec6b70049e05c7b038ca22690e5"
     },
     {
       "path": "deploy/security/runtime-poc/interpreter.py",
@@ -654,15 +658,19 @@
     },
     {
       "path": "deploy/security/runtime-poc/probe.py",
-      "sha256": "a037fdf48b8079de905ad661c86f296c205c393b64b4571d8e1fb8995819c102"
+      "sha256": "1bb15c55b72af4e46f9aefc05884dcf40cff896cba7863e1e9daeaf52fdae1b5"
+    },
+    {
+      "path": "deploy/security/runtime-poc/remediate.dockerfile",
+      "sha256": "3e9a5eafc8cd1ef3074c8b0704e7d47d121e1fd28f2cfb8b1bfccfeca32afbbb"
     },
     {
       "path": "deploy/security/runtime-poc/run.sh",
-      "sha256": "dfdb0cae893bdef5a499daf5c1618d188673a41fdf3613fc6c84be156436392f"
+      "sha256": "be6d322eaa64f527dcffccb23e81e717f88fb3f00387c2c6b8d43d8ff7c2000a"
     },
     {
       "path": "deploy/security/runtime-poc/scan.sh",
-      "sha256": "817079f17ae027bd39f15a406191eb6e9823be2ece1e1f6c2760f9a1429b4824"
+      "sha256": "2b668e1b1e82e42022935303156a893c8f930196c736676942c705b759ab3226"
     },
     {
       "path": "deploy/staging/Caddyfile",
@@ -1218,7 +1226,7 @@
     },
     {
       "path": "tests/test_runtime_poc.py",
-      "sha256": "ed19fc061db21f4b6b0018a368f5514baab1e16d5b9e877cb5ab34a5b57c15a3"
+      "sha256": "55c3b9b9c372dbd63418b58fce913b2029550a77031a3d8ca69f4e14449b5700"
     },
     {
       "path": "tests/test_security_exception_policy.py",

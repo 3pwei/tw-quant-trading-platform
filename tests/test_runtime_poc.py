@@ -42,3 +42,16 @@ class RuntimeComparison(unittest.TestCase):
         self.assertEqual([p['name'] for p in result['components']], ['original', 'CPython', 'libpython'])
         self.assertEqual(result['vulnerabilities'], [{'id': 'test'}])
         self.assertEqual(len(result['dependencies'][0]['dependsOn']), 3)
+
+    def test_remediation_boundary(self):
+        fragment = (ROOT / 'remediate.dockerfile').read_text()
+        self.assertIn('sha256sum -c -', fragment)
+        self.assertIn('dpkg -i /tmp/poc-sqlite.deb', fragment)
+        self.assertNotIn('apt-get', fragment)
+        self.assertNotIn('libuuid.so', fragment)
+        self.assertNotIn('/var/lib/dpkg', fragment)
+        self.assertNotIn('poc-sqlite', (ROOT / 'Dockerfile').read_text())
+        scan = (ROOT / 'scan.sh').read_text()
+        for tag in ['base-market', 'base-worker', 'old-market', 'old-worker',
+                    'min-market', 'min-worker', 'min-fixture']:
+            self.assertIn(tag, scan)

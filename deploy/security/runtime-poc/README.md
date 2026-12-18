@@ -25,3 +25,7 @@ The Dockerfile is a suffix for the original build recipe. The source stage is lo
 | Unverified | Private wheel, late-loaded libraries outside exercised paths, external DNS and broker access, complete SBOM reconciliation, full deployment rollback |
 
 The rollback simulation reuses only a fresh role-specific volume across A, B and A. Each new container is network-isolated. Timing uses Docker timestamps for Market and the first observed current-generation heartbeat for Worker. A health upper bound includes the Compose grace interval. Memory is a single Docker stats sample. These are diagnostic measurements, not a benchmark.
+
+## Remediation controls
+
+The old-* targets use the original Dockerfile suffix without any intervention. The min-* targets insert remediate.dockerfile in the disposable collector only. A single amd64 SQLite binary package from Debian sid is verified twice against the Debian download page SHA-256. No repository or key is added. Use only on isolated runners. Rebuild through the existing branch push workflow. Each role uses fresh disposable storage in slim, original, candidate, original, slim order. The candidate writes UUID-bearing rows and checkpoints before the original reopens them. Evidence includes per-image .sqlite logs, .id files, gates, complete JSON and both CycloneDX variants.

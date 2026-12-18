@@ -48,10 +48,15 @@ def check(image, volume):
     assert info['Config']['User'] == '10001:10001'
     mounts = ['-v', volume + ':/data', '-v', volume + '-health:/run/tw-quant-execution' + ('' if worker else ':ro')]
     def probe():
-        return docker(
-            'run', '--rm', *safe, *mounts, image, 'python', '-c', (base / 'probe.py').read_text())
+        program = (base / 'probe.py').read_text() + (base / 'durability.py').read_text()
+        program += '\nprint(json.dumps({d.name:d.version for d in md.distributions()},sort_keys=True))'
+        result = docker('run', '--rm', *safe, *mounts, image, 'python', '-c', program, image)
+        with (out / (image+'.sqlite')).open('a') as log:
+            print(result, file=log)
+        return result
+    (out / (image+".python")).write_text(docker("run", "--rm", *safe, image, "python", "-c", "import importlib.metadata as md,json;print(json.dumps({d.name:d.version for d in md.distributions()}))"))
     print(image, "image bytes", info["Size"], flush=True)
-    if image.startswith('min'):
+    if not image.startswith('base'):
         (out / (image + '.inventory')).write_text(docker('run', '--rm', *safe, image, 'cat', '/inventory.json'))
     packages = json.loads(probe().splitlines()[-1])
     (out / (image + '.python')).write_text(json.dumps(packages))
@@ -61,6 +66,16 @@ def check(image, volume):
         for name in ["test_paper_recovery.py", "test_paper_broker_adapter.py", "test_replay_trading.py"]:
             docker("run", "--rm", *safe, "-v", f"{Path.cwd()}/tests/{name}:/cases/{name}:ro",
                    image, "python", "-m", "unittest", "discover", "-s", "/cases", "-p", name, "-v")
+    if image == "min-market":
+        for name in ['execution_targets', 'live_aggregator', 'paper_read_model',
+                     'broker_contract', 'execution_worker', 'live_recovery_worker']:
+            docker('run', '--rm', *safe, '-v', f'{Path.cwd()}/tests/test_{name}.py:/cases/test_{name}.py:ro',
+                   image, 'python', '-m', 'unittest', 'discover', '-s', '/cases', '-v')
+        suite = 'test_architecture_v2_runtime_data.ArchitectureV2RuntimeDataTests.'
+        docker('run', '--rm', *safe, '-v', f'{Path.cwd()}/tests:/cases:ro', '-e', 'PYTHONPATH=/cases',
+               image, 'python', '-m', 'unittest', '-v',
+               suite+'test_new_backtest_and_runtime_lineage_is_exact_while_old_rows_are_unknown',
+               suite+'test_risk_profiles_and_bindings_never_authorize_live_or_clear_kill_switch')
     start = time.monotonic()
     cid = docker('run', '-d', *safe, *mounts, image)
     try:
@@ -116,7 +131,7 @@ def check(image, volume):
 def sequence(role):
     volume = docker('volume', 'create')
     try:
-        for prefix in (['min'] if role == 'fixture' else ['base', 'min', 'base']):
+        for prefix in (['min'] if role == 'fixture' else ['base', 'old', 'min', 'old', 'base']):
             check(prefix + '-' + role, volume)
     finally:
         docker('volume', 'rm', volume, volume + '-health')
