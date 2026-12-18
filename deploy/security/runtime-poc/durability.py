@@ -107,3 +107,32 @@ for check in ('quick_check', 'integrity_check'):
 assert not ro.execute('pragma foreign_key_check').fetchall()
 assert ro.execute('select id,owner,image,strategy,idem from events order by rowid desc limit 1').fetchone() == row
 ro.close()
+
+# Existing repository contracts, without a broker adapter or any dispatch loop.
+from test_broker_contract import TARGET, routed, BrokerOrder, BrokerOrderStatus, SQLiteLiveOrderRepository
+from test_paper_broker_adapter import bar
+from tw_quant.live.storage import SQLiteBarRepository
+
+orders = SQLiteLiveOrderRepository('/data/storage-contract.sqlite')
+fixture = routed()
+order, created = orders.reserve(fixture)
+if created:
+    assert orders.outbox_state('client-1') == 'pending'
+    assert orders.claim_next(TARGET) is not None
+    accepted = BrokerOrder(order.request, BrokerOrderStatus.ACCEPTED, order.updated_at,
+                           broker_order_id='synthetic-1')
+    orders.finish_dispatch(accepted)
+    assert orders.reserve_cancel(TARGET, 'owner-1', 'client-1')[1]
+assert not orders.reserve_cancel(TARGET, 'owner-1', 'client-1')[1]
+assert orders.outbox_state('client-1') == 'completed'
+assert orders.cancel_outbox_state('client-1') == 'pending'
+orders.close()
+bars = SQLiteBarRepository('/data/market-contract.sqlite')
+sample = bar()
+if previous:
+    assert bars.tick_seen('test-tick')
+    assert bars.latest('TMF', 1)[0].close == sample.close
+bars.save(sample)
+bars.remember_tick('test-tick', sample.time)
+bars.close()
+print('OUTBOX_AND_BARS_OK', image)

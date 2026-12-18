@@ -70,3 +70,53 @@ The native inventory records 199 ELF objects for the public slice and 201 for th
 ## SBOM scope
 
 The original Trivy CycloneDX files enumerate OS packages and wheels but omit unmanaged CPython. Subsequent runs also retain an additive CycloneDX copy with the observed CPython version and SHA-256 of both the executable and libpython. This improves inventory only. It does not add independent CVE matching for CPython or statically bundled native code. Review upstream interpreter security before promotion.
+
+## Remediation experiment
+
+[Run 8](https://github.com/3pwei/tw-quant-trading-platform/actions/runs/50306655852/job/155174042804) at 3248d6895df931ff7d2deb706a643f630fbee38f used Trivy 0.70.0, linux/amd64 and DB SHA-256 6e5e24f6085fd612f1af2cbd996c32e260d39c1b60a56ba36ef2b1cf29be5eb8. The [artifact](https://github.com/3pwei/tw-quant-trading-platform/actions/runs/50306655852/artifacts/17232600520) includes per-image IDs, BuildKit metadata, complete JSON, CycloneDX, SHA-256, inventory and SQLite output. Reproduce with the branch workflow and the commands in the PoC README. Every HIGH gate returned failure. The control uses the unchanged Dockerfile suffix at 99283a4bdf78d1e9d964ada9894ffe8ff8d41ef2.
+
+Values separated by a slash are Market / Worker. Times and memory use the first sample per role. Health includes docker exec. Worker startup measures first observed current-generation heartbeat. Performance comparisons are indicative only.
+
+| Metric | Slim | Original PoC | Remediated PoC |
+|---|---:|---:|---:|
+| Image bytes | 145032862 / 145032615 | 86276036 / 86275952 | 85939640 / 85939556 |
+| Debian packages | 87 | 23 | 19 |
+| Python packages | 37 | 37 | 37 |
+| HIGH findings | 49 | 10 | 4 |
+| Unique HIGH CVEs | 13 | 9 | 4 |
+| CRITICAL | 0 | 0 | 0 |
+| SQLite version | 3.46.1 | 3.46.1 | 3.55.0 |
+| Startup s | 2.394 / 1.869 | 2.544 / 2.109 | 2.399 / 2.020 |
+| Memory MiB | 94.82 / 69.89 | 94.60 / 69.61 | 95.21 / 69.91 |
+| Health ms | 266.4 / 472.1 | 228.5 / 500.6 | 218.9 / 491.4 |
+| Supplemented CycloneDX components | 128 | 64 | 60 |
+
+The Shioaji fixture measured 121868788 bytes, 19 OS packages, 39 Python distributions, 197 dynamic ELF objects and 62 supplemented components. It also returned 4 HIGH and 0 CRITICAL. The public slices have 195 dynamic objects each, down from 199. All seven scanner inventories reconciled to the installed Python metadata. CPython and libpython hashes are additive inventory, without separate CVE matching.
+
+### CVE disposition
+
+| CVE | Source and original binary | Affected area and evidence | Release gate |
+|---|---|---|---|
+| CVE-2026-76642 | util-linux, libuuid1 2.41.5-0+deb13u1 | mount post-hooks, UUID extension removed | REMOVED |
+| CVE-2026-78408 | same | nsenter, no UUID linkage remains | REMOVED |
+| CVE-2026-78409 | same | mount subdirectory handling, no UUID linkage remains | REMOVED |
+| CVE-2026-78410 | same | bind mounts, no UUID linkage remains | REMOVED |
+| CVE-2025-69720 | ncurses, libncursesw6 and libtinfo6 6.5+20250216-2 | infocmp, both libraries absent | REMOVED |
+| CVE-2026-119373 | sqlite3, libsqlite3-0 3.46.1-7+deb13u2 | FTS5, sid fixed, Trivy affected on 3.55.0-1 | STILL_AFFECTED |
+| CVE-2026-119374 | same | FTS5 index, same scanner conflict | STILL_AFFECTED |
+| CVE-2026-119379 | same | session changesets, same conflict | STILL_AFFECTED |
+| CVE-2026-119586 | same | shell recovery, same conflict | STILL_AFFECTED |
+
+The last column reflects scanner enforcement. It is not a finding of exploitability. The [util-linux tracker](https://security-tracker.debian.org/tracker/source-package/util-linux) and [ncurses tracker](https://security-tracker.debian.org/tracker/source-package/ncurses) distinguish trixie from corrected sid versions. Application code uses UUID4, which takes randomness from os.urandom in [CPython](https://github.com/python/cpython/blob/3.14/Lib/uuid.py). Only _uuid linked libuuid. Excluding _uuid, _curses, _curses_panel and readline before collection also removed libreadline8t64. No dpkg record was edited to simulate absence. Import discovery, filesystem checks, dependency edges and Trivy agree. This decision applies to headless public workloads only.
+
+### SQLite provenance and residual risk
+
+The [Debian tracker](https://security-tracker.debian.org/tracker/source-package/sqlite3) lists the original four issues as fixed in sid and vulnerable in trixie. No supported trixie update was identified. The [official amd64 download](https://packages.debian.org/sid/amd64/libsqlite3-0/download) confirmed SHA-256 ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0. Only that deb was installed in the isolated collector. No sid repository was configured. The runtime remains Debian 13 and Trivy recognizes libsqlite3-0 3.55.0-1 but still flags all four. Do not relabel the OS or suppress the findings.
+
+The loaded path was /lib/x86_64-linux-gnu/libsqlite3.so.0, with one distinct library hash. Source ID 2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56alt1. ENABLE_FTS5 and ENABLE_SESSION are active. The repository search found no direct FTS5, changeset or CLI recovery use. That does not exclude indirect use. Debian also lists CVE-2026-154739, CVE-2026-154740, CVE-2026-154741, CVE-2026-154742 and CVE-2026-152923 against 3.55.0. The frozen scan lists the last with UNKNOWN severity and misses the other four. Treat this coverage discrepancy as a blocker independently of the HIGH count.
+
+### Compatibility and rollback
+
+Run 8 completed the seven builds, Shioaji offline capability, watchdog and isolated runtime comparison. The application phase ran 104 unittest executions including repeated controls. Python 3.14 tested UUID4 concurrency, parsing, persisted auth identity, TLS CA loading, headless exception output, SQLite WAL, reader visibility, writer contention, savepoints, constraint rejection, rollback, backup, restore, read-only reopen, checks and checkpoint. Both roles recorded ROLLBACK_READ_OK with six then seven prior rows when the original image reopened candidate writes. No schema migration is proposed. BuildKit metadata records build inputs. Registry publication, private integration, exhaustive late-loaded library coverage and production rollback remain untested.
+
+Keep optional module removal as a candidate. Do not promote the mixed-suite SQLite experiment. Prefer a supported trixie update with verified security metadata or evaluate another maintained glibc base in a separately reviewed comparison. Require new matching scans, complete private integration and deployment acceptance before any release.

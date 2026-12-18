@@ -637,8 +637,12 @@
       "sha256": "0a2eddec8f476dc2757d9238dbfd563d036d8abe1ca2304ff4be104414119527"
     },
     {
+      "path": "deploy/security/runtime-poc/audit.py",
+      "sha256": "ba92438a3a56406e5389ab16be8210f3687e063fa700421843612000c38e5587"
+    },
+    {
       "path": "deploy/security/runtime-poc/check.py",
-      "sha256": "b260ffa6a50e2ff5f9817679626894018df5a4690d3a516ffb2e2c105bfb87c9"
+      "sha256": "fdbbda6974e1be862d232b19fe7f872056aa8f0de46dcf09053559de5bbd57fd"
     },
     {
       "path": "deploy/security/runtime-poc/collect.py",
@@ -650,7 +654,7 @@
     },
     {
       "path": "deploy/security/runtime-poc/durability.py",
-      "sha256": "c5133dfab36b406fe418356fd8e6af3a57860ec6b70049e05c7b038ca22690e5"
+      "sha256": "17dfc2a8a40793092bd88859d704bfa0be46dfd3e99c167c36e703f375de6a56"
     },
     {
       "path": "deploy/security/runtime-poc/interpreter.py",
@@ -670,7 +674,7 @@
     },
     {
       "path": "deploy/security/runtime-poc/scan.sh",
-      "sha256": "2b668e1b1e82e42022935303156a893c8f930196c736676942c705b759ab3226"
+      "sha256": "28ffe072f27905498f0e9ecde6695feea03d13635925cf54522f1f7bdc798709"
     },
     {
       "path": "deploy/staging/Caddyfile",
@@ -822,7 +826,7 @@
     },
     {
       "path": "docs/runtime-security-poc-report.md",
-      "sha256": "001553250f4b220bd5d7b29eeca5f4471df42676a3a213c1de8ef25bcb742d3f"
+      "sha256": "efefb8fb873bcd2944bfd2b2e1cee11e2bd9beca776855babe0f7bdb90c126ce"
     },
     {
       "path": "docs/security-exception-review.md",

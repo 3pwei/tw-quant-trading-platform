@@ -50,7 +50,7 @@ def check(image, volume):
     def probe():
         program = (base / 'probe.py').read_text() + (base / 'durability.py').read_text()
         program += '\nprint(json.dumps({d.name:d.version for d in md.distributions()},sort_keys=True))'
-        result = docker('run', '--rm', *safe, *mounts, image, 'python', '-c', program, image)
+        result = docker('run', '--rm', *safe, *mounts, '-v', f'{Path.cwd()}/tests:/cases:ro', '-e', 'PYTHONPATH=/cases', image, 'python', '-c', program, image)
         with (out / (image+'.sqlite')).open('a') as log:
             print(result, file=log)
         return result

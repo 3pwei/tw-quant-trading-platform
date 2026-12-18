@@ -9,6 +9,7 @@ failed=0
 for image in base-market base-worker old-market old-worker min-market min-worker min-fixture; do
   docker image inspect --format '{{.Id}} {{.Size}} {{.Architecture}}' "$image" | tee "$out/$image.id"
   docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --cpus 1 --memory 768m --pids-limit 256 -i "$image" python - < deploy/security/runtime-poc/interpreter.py > "$out/$image.interpreter"
+  docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --cpus 1 --memory 768m --pids-limit 256 -i "$image" python - < deploy/security/runtime-poc/audit.py > "$out/$image.audit"
   opts=(--skip-db-update --offline-scan --scanners vuln --ignore-unfixed=false --image-src docker)
   sha256sum -c "$out/database"
   trivy image "${opts[@]}" --list-all-pkgs --format json -o "$out/$image.json" "$image"
