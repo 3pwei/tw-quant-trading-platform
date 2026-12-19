@@ -14,7 +14,7 @@ PR #71 正在修補安全問題且修改 security.yml，本 PR 不重複或覆�
 
 | 檔名（.github/workflows/） | 用途與主要成本 | 觸發條件 | 必要程度與處置 |
 |---|---|---|---|
-| ci.yml | 9 個展開 jobs：Python 3.11/3.12/3.14、Dashboard、P9、雙 image store、離線 Shioaji、public images；Docker/整合測試為高成本 | 原本所有 push（含分支/標籤）+ PR | 核心門檻；改為 master push + 所有 PR，取消同 PR 舊版 CI，完整保留 jobs |
+| ci.yml | 9 個展開 jobs：Python 3.11/3.12/3.14、Dashboard、P9、雙 image store、離線 Shioaji、public images；Docker/整合測試為高成本 | 原本所有 push（含分支/標籤）+ PR | 核心門檻；改為 master 與 tag push + 所有 PR，取消同 PR 舊版 CI，完整保留 jobs |
 | security.yml | 9 個展開 jobs：期限、Bandit、JS SAST、雙語 CodeQL、Gitleaks、Python/npm audit、3 image scans/SBOM；高成本 | master push + PR + 每週一 03:17 UTC（台灣 11:17）+ 手動 | 核心安全門檻；全部保留。兩語 CodeQL 是不同語言分析，並非重複 |
 | security-exception-expiry.yml | Python 檢查期限、同步追蹤 issue、強制過期失敗；低成本 | 每日 02:23 UTC（台灣 10:23）+ 手動 | 必要的持續風險追蹤，保留每日頻率；cron 不保證準時執行 |
 | staging-candidate.yml | 驗證 master CI/Security、取得受控 provider wheel、建立 A/B runtime 與 gateway、scan/push/manifest；高成本 | 僅手動，需 BUILD staging + 精確 SHA | 發版候選必要；保留一次建置、精確來源與 digest 證據，不和普通 CI 共用私有 image cache |
@@ -53,7 +53,7 @@ push CI #329 的實測（job started_at 到 completed_at，非帳單取整）：
 
 這一筆 public-images 約占總 job 時間60%。每個原本同時觸發 push/PR 的更新，改後省一套 CI（9個 jobs，8次明確 Docker build 呼叫，其中2次為 scratch fixture）。PR 階段 CI run 數2→1，減少50%；若計入一個PR Security run，workflow數3→2，減少約33%，不代表總運算時間也降低33%。合併 master 的 CI/Security 仍照跑。以此單筆示例約省21.85 runner-minutes，不能外推成精確月節省額。
 
-附帶影響：只有分支 push、尚未開 PR，以及 tag push 不再自動執行 CI；應以 draft PR 取得驗證。master push 與所有現有 PR 事件沒有路徑排除。CI concurrency 只取消同一PR過時的工作；master以run ID分組，不取消或排擠其他master SHA證據。Security沒有加入取消邏輯，定期風險與精確安全證據均保留。
+附帶影響：一般分支 push 不再自動執行 CI，tag push 照常執行；應以 draft PR 取得驗證。master push 與所有現有 PR 事件沒有路徑排除。CI concurrency 只取消同一PR過時的工作；master以run ID分組，不取消或排擠其他master SHA證據。Security沒有加入取消邏輯，定期風險與精確安全證據均保留。
 
 ## Docker、矩陣、路徑與快取評估
 

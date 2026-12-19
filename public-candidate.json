@@ -14,7 +14,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "14bfaf7405f545a17fcb417db1a299a1e88bd0f9bfa89603e55a4948d5c3fe0a"
+      "sha256": "7842394ea86fce05ded217cad960ba9f96ce01d965a01d284f893b7e6703770e"
     },
     {
       "path": ".github/workflows/deploy-lightsail.yml",
@@ -742,7 +742,7 @@
     },
     {
       "path": "docs/actions-cost-audit-2026-10-24.md",
-      "sha256": "c2135deb93bb731916493e6fa0bd58f5d5da5ac256a0754921dc1e5b747d821a"
+      "sha256": "d4f4bb5a1f514e61a5e92b0f34fa709d457e4c560651030b3730374af521fda9"
     },
     {
       "path": "docs/dependency-notices.json",
@@ -871,6 +871,10 @@
     {
       "path": "tests/test_broker_secret_management.py",
       "sha256": "55bf7967c0a5cbbcf34bf0552b2748e8f7eddcffbb11e02b31d1deee06b9633a"
+    },
+    {
+      "path": "tests/test_ci_triggers.py",
+      "sha256": "df433de3ea728e4d1a5df8c4130a0e321af9da362ace51ca2213bf1f1c353f12"
     },
     {
       "path": "tests/test_codeql_sarif_gate.py",
